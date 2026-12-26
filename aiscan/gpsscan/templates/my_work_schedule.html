@@ -1,0 +1,426 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Work Schedule{% endblock %}
+
+{% block content %}
+
+<style>
+.page-header {
+	background: linear-gradient(135deg, #35b276, #218c5b);
+	color: white;
+	border-radius: 15px;
+	padding: 25px;
+}
+
+.schedule-container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.calendar-heading {
+    text-align: center;
+    font-weight: 600;
+    padding: 10px 2px;
+    background: #f1f5f9;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.calendar-day {
+    min-height: 105px;
+    padding: 7px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+    display: block;
+    transition: .15s;
+}
+
+.calendar-day:hover {
+    border-color: #198754;
+    background: #f0fff6;
+}
+
+.calendar-day.selected {
+    border: 2px solid #198754;
+    background: #f0fff6;
+}
+
+.calendar-day.today {
+    background: #eef5ff;
+}
+
+.calendar-day.empty {
+    background: #f8f9fa;
+    border: 1px dashed #e5e7eb;
+}
+
+.day-number {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.day-status {
+    display: block;
+    margin-top: 9px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.schedule-editor {
+    border-radius: 12px;
+}
+
+@media (max-width: 576px) {
+    .calendar-grid {
+        gap: 3px;
+    }
+
+    .calendar-heading {
+        font-size: 11px;
+        padding: 8px 0;
+    }
+
+    .calendar-day {
+        min-height: 72px;
+        padding: 4px;
+        border-radius: 5px;
+    }
+
+    .day-number {
+        font-size: 12px;
+    }
+
+    .day-status {
+        font-size: 9px;
+        margin-top: 6px;
+    }
+
+    .calendar-day .badge {
+        font-size: 8px;
+        white-space: normal;
+        padding: 3px;
+    }
+}
+</style>
+
+<div class="container py-4 schedule-container">
+	<div class="page-header mb-4">
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+			<div>
+				<h3 class="fw-bold mb-1">
+					<i class="bi bi-calendar-week"></i>
+					My Work Schedule
+				</h3>
+				<div class="text-muted">
+					Shift Worker: {{ profile.your_name|default:request.user.username }}
+				</div>
+			</div>
+			<div>
+				<a href="{% url 'dashboard' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to User Dashboard
+				</a>
+			</div>
+			<span class="badge bg-success fs-6 mt-2">
+				Shift Worker
+			</span>
+		</div>
+	</div>
+    <!-- Calendar Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <a class="btn btn-outline-secondary btn-sm"
+                   href="?month={{ previous_month|date:'Y-m' }}">
+                    <i class="bi bi-chevron-left"></i>
+                    <span class="d-none d-sm-inline">Previous</span>
+                </a>
+
+                <h5 class="mb-0 fw-bold">
+                    {{ month_name }}
+                </h5>
+
+                <a class="btn btn-outline-secondary btn-sm"
+                   href="?month={{ next_month|date:'Y-m' }}">
+                    <span class="d-none d-sm-inline">Next</span>
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+
+            </div>
+        </div>
+
+        <div class="card-body p-2 p-md-3">
+
+            <!-- Calendar Heading -->
+            <div class="calendar-grid mb-2">
+                <div class="calendar-heading">Mon</div>
+                <div class="calendar-heading">Tue</div>
+                <div class="calendar-heading">Wed</div>
+                <div class="calendar-heading">Thu</div>
+                <div class="calendar-heading">Fri</div>
+                <div class="calendar-heading text-danger">Sat</div>
+                <div class="calendar-heading text-danger">Sun</div>
+            </div>
+
+            <!-- Calendar Days -->
+            <div class="calendar-grid">
+
+                {% for week in weeks %}
+
+                    {% for cell in week %}
+
+                        {% if cell %}
+
+                            <a href="?month={{ current_month|date:'Y-m' }}&date={{ cell.date|date:'Y-m-d' }}"
+                               class="calendar-day
+                               {% if cell.is_selected %}selected{% endif %}
+                               {% if cell.is_today %}today{% endif %}">
+
+                                <div class="day-number">
+                                    {{ cell.day }}
+                                    {% if cell.is_today %}
+                                        <small class="text-primary">Today</small>
+                                    {% endif %}
+                                </div>
+
+                                <div class="day-status">
+
+                                    {% if cell.schedule %}
+
+                                        {% if cell.schedule.day_type == 'working' %}
+                                            <span class="badge bg-success">
+                                                Working
+                                            </span>
+                                            <div class="text-muted mt-1">
+                                                {{ cell.schedule.start_time|time:"H:i" }}
+                                                -
+                                                {{ cell.schedule.end_time|time:"H:i" }}
+                                            </div>
+
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                Day Off
+                                            </span>
+                                        {% endif %}
+
+                                    {% else %}
+                                        <span class="text-muted">
+                                            Not set
+                                        </span>
+                                    {% endif %}
+
+                                </div>
+
+                            </a>
+
+                        {% else %}
+
+                            <div class="calendar-day empty"></div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                {% endfor %}
+
+            </div>
+
+            <!-- Legend -->
+            <div class="d-flex flex-wrap gap-3 mt-3 small">
+                <span>
+                    <span class="badge bg-success">Working</span>
+                    วันทำงาน
+                </span>
+
+                <span>
+                    <span class="badge bg-secondary">Day Off</span>
+                    วันหยุด
+                </span>
+
+                <span>
+                    <span class="badge bg-primary">Today</span>
+                    วันนี้
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Selected Date Editor -->
+    <div class="card shadow-sm schedule-editor">
+
+        <div class="card-header bg-success text-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-pencil-square"></i>
+                Manage Work Schedule
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <h6 class="fw-bold mb-3">
+                Selected Date:
+                {{ selected_date|date:"d F Y" }}
+            </h6>
+
+            {% if selected_date < today %}
+                <div class="alert alert-warning">
+                    วันที่ผ่านมาแล้ว ไม่สามารถแก้ไขตารางได้
+                </div>
+
+            {% elif selected_date > max_date %}
+                <div class="alert alert-warning">
+                    สามารถกำหนดตารางล่วงหน้าได้ไม่เกิน 1 เดือน
+                </div>
+
+            {% else %}
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="work_date"
+                           value="{{ selected_date|date:'Y-m-d' }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Work Status
+                        </label>
+
+                        <select name="day_type"
+                                id="day_type"
+                                class="form-select">
+
+                            <option value=""
+                                {% if not selected_schedule %}selected{% endif %}>
+                                -- Not Set --
+                            </option>
+
+                            <option value="working"
+                                {% if selected_schedule.day_type == 'working' %}selected{% endif %}>
+                                Working Day
+                            </option>
+
+                            <option value="day_off"
+                                {% if selected_schedule.day_type == 'day_off' %}selected{% endif %}>
+                                Day Off
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div id="working-fields">
+
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Start Time
+                                </label>
+
+                                <input type="time"
+                                       name="start_time"
+                                       id="start_time"
+                                       class="form-control"
+                                       value="{% if selected_schedule.start_time %}{{ selected_schedule.start_time|time:'H:i' }}{% endif %}">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    End Time
+                                </label>
+
+                                <input type="time"
+                                       name="end_time"
+                                       id="end_time"
+                                       class="form-control"
+                                       value="{% if selected_schedule.end_time %}{{ selected_schedule.end_time|time:'H:i' }}{% endif %}">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Note (Optional)
+                        </label>
+
+                        <textarea name="note"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Additional information">{% if selected_schedule.note %}{{ selected_schedule.note }}{% endif %}</textarea>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        <button type="submit"
+                                class="btn btn-success">
+                            <i class="bi bi-save"></i>
+                            Save Schedule
+                        </button>
+
+                        <a href="?month={{ current_month|date:'Y-m' }}"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4">
+        <strong>Important:</strong>
+        กรุณากำหนดวันทำงานและวันหยุดล่วงหน้า
+        เพื่อให้ระบบตรวจสอบ Attendance และ Absent ได้ถูกต้อง
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dayType = document.getElementById("day_type");
+    const workingFields = document.getElementById("working-fields");
+
+    const startTime = document.getElementById("start_time");
+    const endTime = document.getElementById("end_time");
+
+    if (!dayType) return;
+
+    function updateWorkFields() {
+
+        const isWorking = dayType.value === "working";
+
+        workingFields.style.display = isWorking ? "block" : "none";
+
+        startTime.required = isWorking;
+        endTime.required = isWorking;
+    }
+
+    dayType.addEventListener("change", updateWorkFields);
+
+    updateWorkFields();
+
+});
+</script>
+
+{% endblock %}

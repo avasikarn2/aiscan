@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-6 col-lg-5">
+
+            <div class="card shadow border-0">
+                <div class="card-body p-4 text-center">
+
+                    <i class="bi bi-geo-alt-fill text-success"
+                       style="font-size: 55px;"></i>
+
+                    <h4 class="fw-bold mt-3">
+                        สำนักงานสำหรับ CheckIN/CheckOUT
+                    </h4>
+
+                    <h5 class="text-success mt-3">
+                        {{ office.name }}
+                    </h5>
+
+                    <p class="text-muted">
+                        {{ office.location.name }}
+                    </p>
+
+                    {% if qr_code.action == 'check_in' %}
+                        <span class="badge bg-success fs-6">
+                           QR CheckIN Application
+                        </span>
+                    {% else %}
+                        <span class="badge bg-primary fs-6">
+                           QR CheckOUT Application
+                        </span>
+                    {% endif %}
+
+                    <hr>
+
+                    <p class="text-muted">
+                        กรุณาอนุญาตให้ Browser ใช้ตำแหน่ง GPS
+                        เพื่อตรวจสอบว่าคุณอยู่ภายในพื้นที่สำนักงาน
+                    </p>
+
+                    <div id="gpsMessage"
+                         class="alert alert-info">
+                        พร้อมตรวจสอบตำแหน่ง GPS
+                    </div>
+
+                    <button id="gpsButton"
+                            class="btn btn-success btn-lg w-100">
+                        <i class="bi bi-geo-alt"></i>
+                        Verify GPS & Submit for IN/OUT
+                    </button>
+
+                    <div id="result" class="mt-3"></div>
+
+                    <input type="hidden"
+                           id="csrfToken"
+                           value="{{ csrf_token }}">
+						   
+					<form method="post" action="{% url 'logout' %}">
+						{% csrf_token %}
+						<button type="submit"
+								class="btn btn-outline-danger rounded-pill px-4">
+							<i class="bi bi-box-arrow-right me-1"></i>
+							Log Out
+						</button>
+					</form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+const gpsButton = document.getElementById('gpsButton');
+const gpsMessage = document.getElementById('gpsMessage');
+const result = document.getElementById('result');
+
+gpsButton.addEventListener('click', function () {
+
+    if (!navigator.geolocation) {
+        gpsMessage.className = 'alert alert-danger';
+        gpsMessage.innerText =
+            'Browser นี้ไม่รองรับ GPS';
+        return;
+    }
+
+    gpsButton.disabled = true;
+    gpsMessage.className = 'alert alert-info';
+    gpsMessage.innerText =
+        'กำลังตรวจสอบตำแหน่ง GPS...';
+
+    navigator.geolocation.getCurrentPosition(
+
+        function (position) {
+
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            const accuracy = position.coords.accuracy;
+
+            gpsMessage.innerText =
+                'GPS Accuracy: ' +
+                Math.round(accuracy) + ' เมตร';
+
+            fetch(
+                "{% url 'submit_qr_attendance' token=token %}",
+                {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken':
+                            document.getElementById('csrfToken').value
+                    },
+
+                    body: JSON.stringify({
+                        latitude: latitude,
+                        longitude: longitude
+                    })
+                }
+            )
+
+            .then(response => response.json())
+
+            .then(data => {
+
+                gpsButton.disabled = false;
+
+                if (data.success) {
+
+                    gpsMessage.className =
+                        'alert alert-success';
+
+                    gpsMessage.innerHTML =
+                        '<strong>' + data.message + '</strong><br>' +
+                        'Office: ' + data.office + '<br>' +
+                        'Distance: ' + data.distance_m + ' meters<br>' +
+                        'Time: ' + data.att_time;
+
+                    gpsButton.style.display = 'none';
+
+                } else {
+
+                    gpsMessage.className =
+                        'alert alert-danger';
+
+                    gpsMessage.innerText = data.message;
+                }
+
+            })
+
+            .catch(error => {
+
+                gpsButton.disabled = false;
+
+                gpsMessage.className =
+                    'alert alert-danger';
+
+                gpsMessage.innerText =
+                    'ไม่สามารถเชื่อมต่อ Server ได้';
+            });
+
+        },
+
+        function (error) {
+
+            gpsButton.disabled = false;
+
+            gpsMessage.className =
+                'alert alert-danger';
+
+            switch (error.code) {
+
+                case error.PERMISSION_DENIED:
+                    gpsMessage.innerText =
+                        'คุณยังไม่ได้อนุญาตให้ใช้ GPS';
+                    break;
+
+                case error.POSITION_UNAVAILABLE:
+                    gpsMessage.innerText =
+                        'ไม่สามารถระบุตำแหน่ง GPS ได้';
+                    break;
+
+                case error.TIMEOUT:
+                    gpsMessage.innerText =
+                        'หมดเวลาในการอ่าน GPS กรุณาลองใหม่';
+                    break;
+
+                default:
+                    gpsMessage.innerText =
+                        'เกิดข้อผิดพลาดในการอ่าน GPS';
+            }
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+        }
+    );
+
+});
+</script>
+
+{% endblock %}

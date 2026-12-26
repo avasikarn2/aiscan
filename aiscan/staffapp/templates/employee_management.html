@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Employee Management - AIScanApp{% endblock %}
+
+{% block content %}
+
+<style>
+.employee-page {
+    background: #f5f8f7;
+    min-height: 85vh;
+    padding: 25px 0 45px;
+}
+.employee-header {
+    background: linear-gradient(135deg, #146c43, #35b276);
+    color: white;
+    border-radius: 18px;
+    padding: 25px;
+    margin-bottom: 25px;
+}
+.employee-card {
+    border: 0;
+    border-radius: 17px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.05);
+    overflow: hidden;
+}
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 18px;
+    height: 100%;
+    box-shadow: 0 3px 12px rgba(0,0,0,.04);
+}
+.stat-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+}
+.employee-table th {
+    background: #f8faf9;
+    color: #64748b;
+    font-size: .82rem;
+    white-space: nowrap;
+    padding: 13px;
+}
+.employee-table td {
+    padding: 13px;
+    vertical-align: middle;
+}
+.employee-avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    background: #e4f5eb;
+    color: #198754;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+.form-control, .form-select {
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+.btn-rounded {
+    border-radius: 50px;
+}
+@media(max-width:767px) {
+    .employee-page { padding: 15px 0 30px; }
+    .employee-header { padding: 20px; }
+    .employee-header h2 { font-size: 1.4rem; }
+    .employee-table { min-width: 850px; }
+    .stat-card { padding: 14px; }
+}
+</style>
+
+<div class="employee-page">
+<div class="container-fluid px-3 px-lg-4">
+
+    <!-- Header -->
+    <div class="employee-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <div class="small text-white-50 mb-2">AIScanApp / Administration</div>
+                <h2 class="fw-bold mb-2">
+                    <i class="bi bi-people-fill me-2"></i>
+                    Employee Management
+                </h2>
+                <p class="mb-0 text-white-50">
+                    จัดการข้อมูลพนักงาน บัญชีผู้ใช้งาน แผนก และสิทธิ์การใช้งาน
+                </p>
+            </div>
+			<div>
+				<a href="{% url 'staff_dashboard' %}"
+				   class="btn btn-light">
+
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to Staff Dashboard
+
+				</a>
+			</div>
+	    </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="stat-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">ทั้งหมด</div>
+                        <h4 class="fw-bold mb-0">{{ total_employees }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="stat-icon bg-success-subtle text-success">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Active</div>
+                        <h4 class="fw-bold mb-0">{{ active_employees }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="stat-icon bg-danger-subtle text-danger">
+                        <i class="bi bi-person-x"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Inactive</div>
+                        <h4 class="fw-bold mb-0">{{ inactive_employees }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Employee Form -->
+        <div class="col-lg-4">
+            <div class="card employee-card">
+
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-1">
+                        {% if edit_employee %}
+                            <i class="bi bi-pencil-square text-primary me-2"></i>
+                            แก้ไขข้อมูลพนักงาน
+                        {% else %}
+                            <i class="bi bi-person-plus-fill text-success me-2"></i>
+                            เพิ่มพนักงานใหม่
+                        {% endif %}
+                    </h5>
+                    <small class="text-muted">
+                        กรอกข้อมูลบัญชีและรายละเอียดพนักงาน
+                    </small>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        {% if edit_employee %}
+                            <input type="hidden" name="employee_id"
+                                   value="{{ edit_employee.id }}">
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Username <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="username"
+                                   class="form-control"
+                                   value="{{ edit_employee.user.username|default:'' }}"
+                                   placeholder="Username สำหรับเข้าสู่ระบบ"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Password
+                                {% if not edit_employee %}
+                                    <span class="text-danger">*</span>
+                                {% else %}
+                                    <small class="text-muted">(เว้นว่างหากไม่เปลี่ยน)</small>
+                                {% endif %}
+                            </label>
+                            <input type="password" name="password"
+                                   class="form-control"
+                                   autocomplete="new-password"
+                                   placeholder="กำหนดรหัสผ่าน"
+                                   {% if not edit_employee %}required{% endif %}>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold">First Name</label>
+                                <input type="text" name="first_name"
+                                       class="form-control"
+                                       value="{{ edit_employee.user.first_name|default:'' }}">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold">Last Name</label>
+                                <input type="text" name="last_name"
+                                       class="form-control"
+                                       value="{{ edit_employee.user.last_name|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input type="email" name="email"
+                                   class="form-control"
+                                   value="{{ edit_employee.user.email|default:'' }}"
+                                   placeholder="employee@example.com">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Display Name</label>
+                            <input type="text" name="your_name"
+                                   class="form-control"
+                                   value="{{ edit_employee.your_name|default:'' }}"
+                                   placeholder="ชื่อพนักงาน">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Employee Code</label>
+                            <input type="text" name="user_code"
+                                   class="form-control"
+                                   value="{{ edit_employee.user_code|default:'' }}"
+                                   placeholder="รหัสพนักงาน">
+                        </div>
+
+                        <div class="mb-3">
+							<label class="form-label">
+								Department
+							</label>
+
+							<select name="department_name"
+									class="form-select"
+									required>
+
+								<option value="">
+									-- Select Department --
+								</option>
+
+								{% for dept in departments %}
+
+									<option value="{{ dept.id }}"
+										{% if edit_employee.department_name_id == dept.id %}
+											selected
+										{% endif %}>
+
+										{{ dept.name }}
+
+									</option>
+
+								{% endfor %}
+
+							</select>
+							<div class="mb-3">
+								<label class="form-label fw-semibold">Telegram Chat ID</label>
+								<input type="text" name="telegram_chat_id"
+									   class="form-control"
+									   value="{{ edit_employee.telegram_chat_id|default:'' }}"
+									   placeholder="รหัสส่ง Telegram">
+							</div>
+						</div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Role</label>
+                            <select name="role" class="form-select">
+                                <option value="user"
+                                    {% if not edit_employee or edit_employee.role == "user" %}selected{% endif %}>
+                                    User
+                                </option>
+                                <option value="staff"
+                                    {% if edit_employee.role == "staff" %}selected{% endif %}>
+                                    Staff
+                                </option>
+								<option value="shiftworker"
+                                    {% if edit_employee.role == "shiftworker" %}selected{% endif %}>
+                                    Shiftworker
+                                </option>
+								<option value="patrol"
+                                    {% if edit_employee.role == "patrol" %}selected{% endif %}>
+                                    Patrol
+                                </option>
+								<option value="director"
+                                    {% if edit_employee.role == "director" %}selected{% endif %}>
+                                    Director
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            {% if edit_employee %}
+                                <a href="{% url 'employee_management' %}"
+                                   class="btn btn-light btn-rounded flex-fill">
+                                    ยกเลิก
+                                </a>
+                            {% endif %}
+
+                            <button type="submit"
+                                    class="btn btn-success btn-rounded flex-fill">
+                                <i class="bi bi-save me-1"></i>
+                                {% if edit_employee %}บันทึกการแก้ไข{% else %}เพิ่มพนักงาน{% endif %}
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee List -->
+        <div class="col-lg-8">
+            <div class="card employee-card">
+
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-list-ul text-success me-2"></i>
+                        รายชื่อพนักงาน
+                    </h5>
+
+                    <form method="get" class="row g-2">
+                        <div class="col-md-7">
+                            <input type="search" name="q"
+                                   class="form-control"
+                                   value="{{ keyword }}"
+                                   placeholder="ค้นหาชื่อ, รหัส, Username หรือแผนก...">
+                        </div>
+
+                       <select name="department"
+							class="form-select"
+							onchange="this.form.submit()">
+
+						<option value="">All Departments</option>
+
+						{% for dept in departments %}
+
+							<option value="{{ dept.id }}"
+								{% if selected_department == dept.id|stringformat:"s" %}
+									selected
+								{% endif %}>
+
+								{{ dept.name }}
+
+							</option>
+
+						{% endfor %}
+
+						</select>
+
+                        <div class="col-md-2">
+                            <button class="btn btn-success w-100 btn-rounded">
+                                <i class="bi bi-search"></i>
+                                ค้นหา
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table employee-table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>EMPLOYEE</th>
+                                    <th>CODE</th>
+                                    <th>DEPARTMENT</th>
+                                    <th>ROLE</th>
+									<th>TGRAM ID</th>
+                                    <th>STATUS</th>
+                                    <th class="text-center">ACTION</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for emp in employees %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="employee-avatar">
+                                                    {{ emp.your_name|default:emp.user.username|slice:":1"|upper }}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">
+                                                        {{ emp.your_name|default:emp.user.username }}
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        @{{ emp.user.username }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td>{{ emp.user_code|default:"-" }}</td>
+
+                                        <td>{{ emp.department_name }}</td>
+
+                                        <td>
+                                            {% if emp.role == "staff" %}
+                                                <span class="badge bg-primary-subtle text-primary">
+                                                    Staff
+                                                </span>
+											{% elif emp.role == "shiftworker" %}
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    Shiftworker
+                                                </span>
+											{% elif emp.role == "user" %}
+                                                <span class="badge bg-secondary-subtle text-primary">
+                                                    User
+                                                </span>
+											{% elif emp.role == "patrol" %}
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    Patrol
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    Director
+                                                </span>
+                                            {% endif %}
+                                        </td>
+										
+										<td>{{ emp.telegram_chat_id|default:"-" }}</td>
+
+                                        <td>
+                                            {% if emp.user.is_active %}
+                                                <span class="badge bg-success-subtle text-success">
+                                                    Active
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-danger-subtle text-danger">
+                                                    Inactive
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-center">
+                                            <div class="d-flex justify-content-center gap-1">
+
+                                                <a href="?edit={{ emp.id }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="แก้ไข">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+
+                                                <form method="post"
+                                                      action="{% url 'toggle_employee_status' emp.id %}"
+                                                      onsubmit="return confirm('ยืนยันการเปลี่ยนสถานะบัญชีพนักงาน?');">
+                                                    {% csrf_token %}
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm {% if emp.user.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}"
+                                                            title="{% if emp.user.is_active %}ปิดใช้งาน{% else %}เปิดใช้งาน{% endif %}">
+                                                        <i class="bi {% if emp.user.is_active %}bi-person-x{% else %}bi-person-check{% endif %}"></i>
+                                                    </button>
+                                                </form>
+
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-5">
+                                            <i class="bi bi-people display-5 text-muted"></i>
+                                            <p class="text-muted mt-2 mb-0">
+                                                ไม่พบข้อมูลพนักงาน
+                                            </p>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white border-0 p-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        การปิดใช้งานบัญชีจะไม่ลบประวัติ Attendance ของพนักงาน
+                    </small>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+{% endblock %}
+```

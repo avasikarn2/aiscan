@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}แจ้งลา{% endblock %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+	<div class="page-header mb-4">
+		<!-- Header -->
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+			<div>
+				<h3 class="fw-bold mb-2">
+					<i class="bi bi-diagram-3-fill me-2"></i>
+					 Leave Management
+				</h3>
+
+				<p class="mb-0 opacity-75">
+					บริหารการลาของพนักงาน
+				</p>
+			</div>
+			<div>
+				<a href="{% url 'dashboard' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to User Dashboard
+
+				</a>
+			</div>
+		</div>
+	</div>
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <div class="mb-4">
+                <h3 class="fw-bold">
+                    <i class="bi bi-calendar2-check text-success me-2"></i>
+                    แจ้งลา / Leave Request
+                </h3>
+                <p class="text-muted">
+                    กรอกข้อมูลการลาเพื่อส่งให้เจ้าหน้าที่ตรวจสอบ
+                </p>
+            </div>
+
+             <!-- Leave Form -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-pencil-square text-success me-2"></i>
+                        แบบฟอร์มแจ้งลา
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                ประเภทการลา <span class="text-danger">*</span>
+                            </label>
+                            <select name="leave_type" class="form-select" required>
+                                <option value="">-- เลือกประเภทการลา --</option>
+                                <option value="ลาป่วย">ลาป่วย (Sick Leave)</option>
+                                <option value="ลากิจ">ลากิจ (Personal Leave)</option>
+                                <option value="ลาพักร้อน">ลาพักร้อน (Annual Leave)</option>
+                                <option value="ลาอื่น ๆ">ลาอื่น ๆ (Other)</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    วันที่เริ่มลา <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" name="start_date"
+                                       class="form-control"
+                                       min="{{ today }}" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    วันที่สิ้นสุด <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" name="end_date"
+                                       class="form-control"
+                                       min="{{ today }}" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                เหตุผลการลา <span class="text-danger">*</span>
+                            </label>
+                            <textarea name="reason" class="form-control"
+                                      rows="3"
+                                      placeholder="ระบุเหตุผลในการลา..."
+                                      required></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                รายละเอียดเพิ่มเติม
+                            </label>
+                            <textarea name="extra_note" class="form-control"
+                                      rows="2"
+                                      placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="reset" class="btn btn-light rounded-pill px-4">
+                                ล้างข้อมูล
+                            </button>
+                            <button type="submit" class="btn btn-success rounded-pill px-4">
+                                <i class="bi bi-send me-1"></i>
+                                ส่งคำขอลา
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Leave History -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-clock-history text-primary me-2"></i>
+                        ประวัติการแจ้งลา
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    {% for item in leave_history %}
+                        <div class="border rounded-3 p-3 mb-3">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <strong class="text-success">
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    Leave Request
+                                </strong>
+                                <small class="text-muted">
+                                    {{ item.att_time|date:"d/m/Y H:i" }}
+                                </small>
+                            </div>
+
+                            <hr class="my-2">
+
+                            <div class="small" style="white-space: pre-line;">
+                                {{ item.note }}
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center text-muted py-4">
+                            <i class="bi bi-calendar-x display-5"></i>
+                            <p class="mt-2 mb-0">ยังไม่มีประวัติการแจ้งลา</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+```

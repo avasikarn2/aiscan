@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+
+    <div class="card shadow-sm mx-auto text-center"
+         style="max-width:450px;">
+
+        <div class="card-body p-4">
+
+            <i class="bi bi-check-circle-fill text-success"
+               style="font-size:60px;"></i>
+
+            <h3 class="text-success mt-3">
+                Patrol Check Successful
+            </h3>
+
+            <hr>
+
+            <h5>{{ point.name }}</h5>
+
+            <p>
+                Assignment: {{ assignment.assignment_code }}
+            </p>
+
+            <p>
+                Distance:
+                <strong>
+                    {{ record.distance_meters|floatformat:1 }} meters
+                </strong>
+            </p>
+
+            <p>
+                Time:
+                {{ record.scanned_at|date:"d/m/Y H:i:s" }}
+            </p>
+
+            <a href="{% url 'my_patrol_assignment_detail' assignment.pk %}"
+               class="btn btn-success w-100 mt-3">
+                View Assignment Progress
+            </a>
+			<form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn btn-outline-danger rounded-pill px-4">
+                    <i class="bi bi-box-arrow-right me-1"></i>
+                    Log Out
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

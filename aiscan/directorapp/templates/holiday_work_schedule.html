@@ -1,0 +1,877 @@
+{% extends "base.html" %}
+{% load static %}
+{% load holidaywork_tags %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+<div class="container-fluid py-4">
+	<!-- Header -->
+	<div class="page-header mb-4">   
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+			<div>
+				<h2 class="fw-bold mb-1">
+					<i class="bi bi-calendar-week text-primary"></i>
+					Holiday Work Schedule Management
+				</h2>
+				<p class="text-muted mb-0">
+					Director กำหนดวันทำงานและวันหยุดพิเศษของพนักงาน
+				</p>
+			</div>
+			<div>
+				<a href="{% url 'director_main' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to Director Main Mnagement
+				</a>
+			</div>
+			<div class="d-flex gap-2 flex-wrap">
+
+				<a href="{% url 'director_bulk_holiday_schedule' %}"
+				   class="btn btn-warning">
+					<i class="bi bi-calendar2-plus"></i>
+					Add Bulk Schedule
+				</a>
+
+				<button type="button"
+						class="btn btn-primary"
+						onclick="openAddModal()">
+					<i class="bi bi-plus-circle"></i>
+					Add Individual Schedule
+				</button>
+
+			</div>
+		</div>
+	</div>
+    <!-- Calendar Navigation -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <a href="?year={{ prev_year }}&month={{ prev_month }}"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i>
+                    Previous
+                </a>
+
+                <div class="text-center">
+                    <h3 class="fw-bold mb-0">
+                        {{ month_name }} {{ year }}
+                    </h3>
+                    <small class="text-muted">
+                        Monthly Work Schedule
+                    </small>
+                </div>
+
+                <a href="?year={{ next_year }}&month={{ next_month }}"
+                   class="btn btn-outline-secondary">
+                    Next
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="d-flex flex-wrap gap-3 mb-3">
+        <span class="legend-item">
+            <span class="legend-color working-color"></span>
+            Working Day (Mon-Fri)
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-color dayoff-color"></span>
+            Day Off (Sat-Sun)
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-color special-color"></span>
+            Director Special Schedule
+        </span>
+    </div>
+
+    <!-- Calendar -->
+    <div class="card shadow-sm">
+        <div class="card-body p-2 p-md-3">
+
+            <div class="calendar-grid">
+
+                <!-- Weekday Header -->
+                <div class="calendar-header">Sunday</div>
+                <div class="calendar-header">Monday</div>
+                <div class="calendar-header">Tuesday</div>
+                <div class="calendar-header">Wednesday</div>
+                <div class="calendar-header">Thursday</div>
+                <div class="calendar-header">Friday</div>
+                <div class="calendar-header">Saturday</div>
+
+                {% for week in calendar_days %}
+                    {% for day in week %}
+
+                        {% if day.month == month %}
+
+                            <div class="calendar-day
+                                {% if day.weekday == 5 or day.weekday == 6 %}
+                                    default-dayoff
+                                {% else %}
+                                    default-working
+                                {% endif %}">
+
+                                <div class="day-top">
+                                    <span class="day-number
+                                        {% if day == today %}
+                                            today-number
+                                        {% endif %}">
+                                        {{ day.day }}
+                                    </span>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary add-day-btn"
+                                            onclick="openAddModal('{{ day|date:'Y-m-d' }}')">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Default Day Type -->
+                                <div class="default-label">
+                                    {% if day.weekday == 5 or day.weekday == 6 %}
+                                        <span class="badge bg-secondary">
+                                            Default Day Off
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success">
+                                            Default Working
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Director Schedule -->
+                                {% if day in schedule_by_date %}
+                                    {% for schedule in schedule_by_date|get_item:day %}
+
+                                        <div class="schedule-item
+                                            {% if schedule.day_type == 'working' %}
+                                                schedule-working
+                                            {% else %}
+                                                schedule-dayoff
+                                            {% endif %}">
+
+                                            <div class="schedule-type">
+                                                {% if schedule.day_type == 'working' %}
+                                                    <i class="bi bi-briefcase"></i>
+                                                    Working
+                                                {% else %}
+                                                    <i class="bi bi-calendar-x"></i>
+                                                    Day Off
+                                                {% endif %}
+                                            </div>
+
+                                            <div class="employee-name">
+                                                {{ schedule.profile.your_name|default:schedule.profile.user.username }}
+                                            </div>
+
+                                            <div class="department-name">
+                                                {% if schedule.profile.department_name %}
+                                                    {{ schedule.profile.department_name.name }}
+                                                {% else %}
+                                                    No Department
+                                                {% endif %}
+                                            </div>
+
+                                            {% if schedule.day_type == 'working' %}
+                                                <div class="schedule-time">
+                                                    {{ schedule.start_time|time:"H:i" }}
+                                                    -
+                                                    {{ schedule.end_time|time:"H:i" }}
+                                                </div>
+                                            {% endif %}
+
+                                            {% if schedule.note %}
+                                                <div class="schedule-note">
+                                                    {{ schedule.note }}
+                                                </div>
+                                            {% endif %}
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-light w-100 mt-2"
+                                                    onclick="openEditModal(
+                                                        '{{ schedule.id }}',
+                                                        '{{ schedule.profile.id }}',
+                                                        '{{ schedule.work_date|date:'Y-m-d' }}',
+                                                        '{{ schedule.day_type }}',
+                                                        '{{ schedule.start_time|time:'H:i' }}',
+                                                        '{{ schedule.end_time|time:'H:i' }}',
+                                                        '{{ schedule.note|default_if_none:''|escapejs }}'
+                                                    )">
+                                                <i class="bi bi-pencil"></i>
+                                                Edit
+                                            </button>
+
+                                        </div>
+
+                                    {% endfor %}
+                                {% endif %}
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="calendar-day other-month">
+                                <span class="text-muted">
+                                    {{ day.day }}
+                                </span>
+                            </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+                {% endfor %}
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Employee Schedule Table -->
+    <div class="card shadow-sm mt-4">
+
+        <div class="card-header bg-white">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-people"></i>
+                Employee Schedule List
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Employee</th>
+                            <th>Employee Code</th>
+                            <th>Department</th>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Work Time</th>
+                            <th>Note</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for schedule in schedules %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+
+                                <td>
+                                    {{ schedule.profile.your_name|default:schedule.profile.user.username }}
+                                </td>
+
+                                <td>
+                                    {{ schedule.profile.user_code|default:"-" }}
+                                </td>
+
+                                <td>
+                                    {% if schedule.profile.department_name %}
+                                        {{ schedule.profile.department_name.name }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ schedule.work_date|date:"d/m/Y" }}
+                                </td>
+
+                                <td>
+                                    {% if schedule.day_type == 'working' %}
+                                        <span class="badge bg-success">
+                                            Working Day
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">
+                                            Day Off
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if schedule.day_type == 'working' %}
+                                        {{ schedule.start_time|time:"H:i" }}
+                                        -
+                                        {{ schedule.end_time|time:"H:i" }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ schedule.note|default:"-" }}</td>
+
+                                <td>
+                                    <button type="button"
+                                            class="btn btn-sm btn-warning"
+                                            onclick="openEditModal(
+                                                '{{ schedule.id }}',
+                                                '{{ schedule.profile.id }}',
+                                                '{{ schedule.work_date|date:'Y-m-d' }}',
+                                                '{{ schedule.day_type }}',
+                                                '{{ schedule.start_time|time:'H:i' }}',
+                                                '{{ schedule.end_time|time:'H:i' }}',
+                                                '{{ schedule.note|default_if_none:''|escapejs }}'
+                                            )">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                </td>
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    No special schedules for this month.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Schedule Modal -->
+<div class="modal fade"
+     id="scheduleModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+
+        <div class="modal-content">
+
+            <form method="POST" id="scheduleForm">
+
+                {% csrf_token %}
+
+                <input type="hidden"
+                       name="action"
+                       id="formAction"
+                       value="save">
+
+                <input type="hidden"
+                       name="schedule_id"
+                       id="scheduleId">
+
+                <div class="modal-header bg-primary text-white">
+
+                    <h5 class="modal-title" id="modalTitle">
+                        Add Holiday Work Schedule
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="row g-3">
+
+                        <!-- Employee -->
+                        <div class="col-md-6">
+
+                            <label class="form-label fw-bold">
+                                Employee
+                            </label>
+
+                            <select name="profile_id"
+                                    id="profileId"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    -- Select Employee --
+                                </option>
+
+                                {% for employee in employees %}
+                                    <option value="{{ employee.id }}">
+                                        {{ employee.your_name|default:employee.user.username }}
+                                        -
+                                        {{ employee.department_name.name|default:"No Department" }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-md-6">
+
+                            <label class="form-label fw-bold">
+                                Work Date
+                            </label>
+
+                            <input type="date"
+                                   name="work_date"
+                                   id="workDate"
+                                   class="form-control"
+                                   required>
+
+                        </div>
+
+                        <!-- Day Type -->
+                        <div class="col-md-12">
+
+                            <label class="form-label fw-bold">
+                                Day Type
+                            </label>
+
+                            <select name="day_type"
+                                    id="dayType"
+                                    class="form-select"
+                                    required>
+
+                                <option value="working">
+                                    Working Day
+                                </option>
+
+                                <option value="day_off">
+                                    Day Off
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Time -->
+                        <div class="col-md-6 time-field">
+
+                            <label class="form-label fw-bold">
+                                Start Time
+                            </label>
+
+                            <input type="time"
+                                   name="start_time"
+                                   id="startTime"
+                                   class="form-control">
+
+                        </div>
+
+                        <div class="col-md-6 time-field">
+
+                            <label class="form-label fw-bold">
+                                End Time
+                            </label>
+
+                            <input type="time"
+                                   name="end_time"
+                                   id="endTime"
+                                   class="form-control">
+
+                        </div>
+
+                        <!-- Note -->
+                        <div class="col-md-12">
+
+                            <label class="form-label fw-bold">
+                                Note
+                            </label>
+
+                            <textarea name="note"
+                                      id="scheduleNote"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="เช่น วันหยุดบริษัท / ทำงานชดเชย"></textarea>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            id="deleteBtn"
+                            class="btn btn-danger me-auto"
+                            onclick="deleteSchedule()"
+                            style="display:none;">
+                        <i class="bi bi-trash"></i>
+                        Delete
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        <i class="bi bi-save"></i>
+                        Save Schedule
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<style>
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.calendar-header {
+    text-align: center;
+    font-weight: bold;
+    background: #343a40;
+    color: white;
+    padding: 12px 4px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.calendar-day {
+    min-height: 150px;
+    padding: 7px;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.default-working {
+    background: #f0fdf4;
+}
+
+.default-dayoff {
+    background: #f8fafc;
+}
+
+.other-month {
+    background: #f1f1f1;
+    min-height: 100px;
+    padding: 8px;
+}
+
+.day-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.day-number {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.today-number {
+    background: #0d6efd;
+    color: white;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.add-day-btn {
+    padding: 0 5px;
+}
+
+.default-label {
+    margin: 7px 0;
+    font-size: 11px;
+}
+
+.schedule-item {
+    padding: 7px;
+    margin-top: 6px;
+    border-radius: 5px;
+    font-size: 12px;
+    border-left: 4px solid;
+}
+
+.schedule-working {
+    background: #dcfce7;
+    border-color: #16a34a;
+}
+
+.schedule-dayoff {
+    background: #e2e8f0;
+    border-color: #64748b;
+}
+
+.schedule-type {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.employee-name {
+    font-weight: 600;
+}
+
+.department-name {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.schedule-time {
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.schedule-note {
+    margin-top: 4px;
+    font-style: italic;
+    color: #475569;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+}
+
+.legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.working-color {
+    background: #dcfce7;
+    border: 1px solid #16a34a;
+}
+
+.dayoff-color {
+    background: #e2e8f0;
+    border: 1px solid #64748b;
+}
+
+.special-color {
+    background: #dbeafe;
+    border: 1px solid #2563eb;
+}
+
+@media (max-width: 768px) {
+
+    .calendar-grid {
+        gap: 2px;
+    }
+
+    .calendar-header {
+        font-size: 10px;
+        padding: 8px 1px;
+    }
+
+    .calendar-day {
+        min-height: 100px;
+        padding: 3px;
+    }
+
+    .day-number {
+        font-size: 12px;
+    }
+
+    .default-label .badge {
+        font-size: 8px;
+        white-space: normal;
+    }
+
+    .schedule-item {
+        padding: 3px;
+        font-size: 9px;
+    }
+
+    .employee-name {
+        font-size: 9px;
+    }
+
+    .department-name {
+        font-size: 8px;
+    }
+
+    .schedule-time {
+        font-size: 8px;
+    }
+
+    .add-day-btn {
+        font-size: 9px;
+        padding: 0 2px;
+    }
+
+}
+
+</style>
+
+
+<script>
+
+let scheduleModal;
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    scheduleModal = new bootstrap.Modal(
+        document.getElementById("scheduleModal")
+    );
+
+    document.getElementById("dayType").addEventListener(
+        "change",
+        toggleTimeFields
+    );
+
+    toggleTimeFields();
+
+});
+
+
+function openAddModal(dateValue = "") {
+
+    document.getElementById("scheduleForm").reset();
+
+    document.getElementById("modalTitle").innerText =
+        "Add Holiday Work Schedule";
+
+    document.getElementById("formAction").value = "save";
+
+    document.getElementById("scheduleId").value = "";
+
+    document.getElementById("workDate").value = dateValue;
+
+    document.getElementById("dayType").value = "working";
+
+    document.getElementById("deleteBtn").style.display = "none";
+
+    toggleTimeFields();
+
+    scheduleModal.show();
+
+}
+
+
+function openEditModal(
+    scheduleId,
+    profileId,
+    workDate,
+    dayType,
+    startTime,
+    endTime,
+    note
+) {
+
+    document.getElementById("scheduleForm").reset();
+
+    document.getElementById("modalTitle").innerText =
+        "Edit Holiday Work Schedule";
+
+    document.getElementById("formAction").value = "save";
+
+    document.getElementById("scheduleId").value = scheduleId;
+
+    document.getElementById("profileId").value = profileId;
+
+    document.getElementById("workDate").value = workDate;
+
+    document.getElementById("dayType").value = dayType;
+
+    document.getElementById("startTime").value = startTime;
+
+    document.getElementById("endTime").value = endTime;
+
+    document.getElementById("scheduleNote").value = note;
+
+    document.getElementById("deleteBtn").style.display = "inline-block";
+
+    toggleTimeFields();
+
+    scheduleModal.show();
+
+}
+
+
+function toggleTimeFields() {
+
+    const dayType = document.getElementById("dayType").value;
+
+    const timeFields = document.querySelectorAll(".time-field");
+
+    const startTime = document.getElementById("startTime");
+
+    const endTime = document.getElementById("endTime");
+
+    if (dayType === "working") {
+
+        timeFields.forEach(function (field) {
+            field.style.display = "block";
+        });
+
+        startTime.required = true;
+
+        endTime.required = true;
+
+    } else {
+
+        timeFields.forEach(function (field) {
+            field.style.display = "none";
+        });
+
+        startTime.required = false;
+
+        endTime.required = false;
+
+        startTime.value = "";
+
+        endTime.value = "";
+
+    }
+
+}
+
+
+function deleteSchedule() {
+
+    if (!confirm("ยืนยันการลบ Holiday Work Schedule รายการนี้หรือไม่?")) {
+        return;
+    }
+
+    document.getElementById("formAction").value = "delete";
+
+    document.getElementById("scheduleForm").submit();
+
+}
+
+</script>
+
+{% endblock %}
+```

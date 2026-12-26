@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Director Main - AIScanApp{% endblock %}
+
+{% block content %}
+
+<style>
+    .director-dashboard {
+        min-height: 80vh;
+        background: #f5f8f7;
+        padding: 30px 0 50px;
+    }
+
+    .director-header {
+        background: linear-gradient(135deg, #146c43, #35b276);
+        color: white;
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(25, 135, 84, .15);
+    }
+
+    .director-card {
+        height: 100%;
+        border: 0;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, .05);
+        overflow: hidden;
+        transition: all .25s ease;
+    }
+
+    .director-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, .10);
+    }
+
+    .director-card .card-body {
+        padding: 25px;
+    }
+
+    .director-icon {
+        width: 62px;
+        height: 62px;
+        border-radius: 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        margin-bottom: 20px;
+    }
+
+    .icon-report {
+        background: #e6f5ec;
+        color: #198754;
+    }
+
+    .icon-location {
+        background: #e7efff;
+        color: #0d6efd;
+    }
+
+    .icon-office {
+        background: #fff1df;
+        color: #e58b16;
+    }
+
+    .director-card h5 {
+        font-weight: 700;
+        color: #263238;
+        margin-bottom: 10px;
+    }
+
+    .director-card p {
+        color: #718096;
+        font-size: .92rem;
+        min-height: 48px;
+        line-height: 1.6;
+    }
+
+    .director-btn {
+        width: 100%;
+        border-radius: 50px;
+        padding: 10px 18px;
+        font-weight: 600;
+    }
+
+    .director-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+    }
+
+    @media (max-width: 576px) {
+        .director-dashboard {
+            padding: 18px 0 30px;
+        }
+
+        .director-header {
+            padding: 22px 18px;
+            border-radius: 15px;
+        }
+
+        .director-header h2 {
+            font-size: 1.4rem;
+        }
+
+        .director-card .card-body {
+            padding: 20px;
+        }
+
+        .director-icon {
+            width: 54px;
+            height: 54px;
+            font-size: 24px;
+        }
+
+        .director-card p {
+            min-height: auto;
+        }
+    }
+</style>
+
+<div class="dierctor-main">
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="director-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="small text-white-50 mb-2">
+                        Director Administration / Work attendance Application
+                    </div>
+
+                    <h2 class="fw-bold mb-2">
+                        <i class="bi bi-speedometer2 me-2"></i>
+                        Director Main Management
+                    </h2>
+
+                    <p class="mb-0 text-white-50">
+                        ระบบจัดการข้อมูลของ director
+                    </p>
+                </div>
+
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <div class="fs-1">
+                        <i class="bi bi-person-workspace"></i>
+                    </div>
+                    <div class="small text-white-50">
+                        Work Attendance Administration
+                    </div>
+					<a href="{% url 'staff_dashboard' %}"
+					   class="btn btn-light">
+						<i class="bi bi-arrow-left-circle me-1"></i>
+						Back to Staff Dashboard
+					</a>
+                </div>
+				
+            </div>
+        </div>
+
+        <!-- Dashboard Menu -->
+		<h5 class="section-title">
+			<i class="bi bi-qr-code me-2"></i>
+			Report Management
+		</h5>
+        <div class="row g-4">
+			<!-- Director Dashboard -->
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="card director-card">
+                    <div class="card-body">
+                        <div class="director-icon icon-report">
+                            <img src="{% static 'images/emp_work.png' %}" alt="Employee Work Logo">
+                        </div>
+
+                        <h5>Executive Dashboard </h5>
+
+                        <p>
+                           ภาพรวมการปฏิบัติงานของพนักงานทุกสำนักงาน
+                        </p>
+
+                        <a href="{% url 'director_dashboard' %}"
+                           class="btn btn-success director-btn">
+                            <i class="bi bi-bar-chart-line me-1"></i>
+                            View Attendance Report
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Attendance Report -->
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="card director-card">
+                    <div class="card-body">
+                        <div class="director-icon icon-report">
+                            <img src="{% static 'images/emp_work.png' %}" alt="Employee Work Logo">
+                        </div>
+
+                        <h5>Employee Report For Director </h5>
+
+                        <p>
+                            ดูรายงานการลงทะเบียนเข้าทำงาน
+                            ตรวจสอบ Check In, Check Out และ Absent Leave
+                            พร้อมข้อมูลพนักงานแบบ Real-time
+                        </p>
+
+                        <a href="{% url 'director_employee_reports' %}"
+                           class="btn btn-success director-btn">
+                            <i class="bi bi-bar-chart-line me-1"></i>
+                            View Employee Report
+                        </a>
+                    </div>
+                </div>
+            </div>
+			<!-- OfficeCheckIn & Department Analytics -->
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="card director-card">
+                    <div class="card-body">
+                        <div class="director-icon icon-report">
+                            <img src="{% static 'images/office_logo.png' %}" alt="Office Logo">
+                        </div>
+
+                        <h5>OfficeCheckIn & Department Analytics</h5>
+
+                        <p>
+                            ดูรายงานการลงทะเบียนเข้าทำงาน ผ่านสำนักงาน และส่วนงาน
+                            ตรวจสอบ Check In, Check Out และ Absent Leave
+   						</p>
+
+                        <a href="{% url 'director_office_department_analytics' %}"
+                           class="btn btn-success director-btn">
+                            <i class="bi bi-bar-chart-line me-1"></i>
+                            View OfficeCheckIn & Department Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+			
+		</div>
+				
+		<!-- Dashboard Menu -->
+		<h5 class="section-title">
+			<i class="bi bi-qr-code me-2"></i>
+			HR Management
+		</h5>
+		<div class="row g-4">
+			<!-- Department Office Work Policy -->
+			<div class="col-12 col-sm-6 col-lg-4">
+				<div class="card director-card">
+					<div class="card-body">
+						<div class="director-icon"
+							 style="background:#f0e9ff;color:#7952b3;">
+							 <img src="{% static 'images/employee_logo.png' %}" alt="Employee Logo">
+						</div>
+
+						<h5>Department Office Work Policy</h5>
+
+						<p>
+							เพิ่ม แก้ไข และจัดการข้อมูลเวลา ของส่วนงาน
+						</p>
+
+						<a href="{% url 'director_office_work_policy' %}"
+						   class="btn btn-danger director-btn">
+							<i class="bi bi-people me-1"></i>
+							Manage Departments
+						</a>
+					</div>
+				</div>
+			</div>
+	
+			<!-- Employee Holiday Work Policy -->
+			<div class="col-12 col-sm-6 col-lg-4">
+				<div class="card director-card">
+					<div class="card-body">
+						<div class="director-icon"
+							 style="background:#f0e9ff;color:#7952b3;">
+							 <img src="{% static 'images/employee_logo.png' %}" alt="Employee Logo">
+						</div>
+
+						<h5>Holiday Work Policy</h5>
+
+						<p>
+							เพิ่ม แก้ไข และจัดการข้อมูลเวลาวันหยุด ของ employee
+						</p>
+
+						<a href="{% url 'director_holiday_work_schedule' %}"
+						   class="btn btn-danger director-btn">
+							<i class="bi bi-people me-1"></i>
+							Manage Holiday Work Policy
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+
+        <!-- Footer -->
+        <div class="director-footer">
+            <div class="text-muted small">
+                <i class="bi bi-shield-check text-success me-1"></i>
+                AIScanApp director Administration System
+            </div>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn btn-outline-danger rounded-pill px-4">
+                    <i class="bi bi-box-arrow-right me-1"></i>
+                    Log Out
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+```

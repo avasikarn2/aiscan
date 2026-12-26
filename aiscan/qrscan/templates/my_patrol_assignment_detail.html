@@ -1,0 +1,313 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.page-header {
+    background: linear-gradient(135deg, #35b276, #218c5b);
+    color: white;
+    border-radius: 15px;
+    padding: 25px;
+}
+
+.point-card {
+    border: 0;
+    border-radius: 12px;
+    transition: transform .2s ease;
+}
+
+.point-card:hover {
+    transform: translateY(-2px);
+}
+
+.map-link {
+    display: inline-block;
+    font-weight: 600;
+    color: #218c5b;
+    text-decoration: none;
+}
+
+.map-link:hover {
+    color: #146c43;
+    text-decoration: underline;
+}
+
+.point-number {
+    background: #35b276;
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+    font-weight: bold;
+}
+</style>
+
+<div class="container py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header mb-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div>
+                <h3 class="fw-bold mb-2">
+                    <i class="bi bi-diagram-3-fill me-2"></i>
+                    Patrol Assignment Details
+                </h3>
+
+                <p class="mb-0 opacity-75">
+                    View Patrol Points and Assignment Details
+                </p>
+            </div>
+
+            <div>
+                <a href="{% url 'dashboard' %}"
+                   class="btn btn-light">
+
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Dashboard
+
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ASSIGNMENT INFORMATION -->
+    <div class="mb-4">
+
+        <h3 class="fw-bold">
+            {{ assignment.title }}
+        </h3>
+
+        <p class="text-muted mb-1">
+            {{ assignment.assignment_code }}
+        </p>
+
+        <p class="mb-0">
+            <strong>Assignment Date:</strong>
+            {{ assignment.assigned_date|date:"d/m/Y" }}
+        </p>
+
+        <p class="mb-0">
+            <strong>Team:</strong>
+            {{ assignment.team_name|default:"-" }}
+        </p>
+
+    </div>
+
+    <!-- INSPECTION PROGRESS -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <h5 class="fw-bold">
+                <i class="bi bi-clipboard-check me-2"></i>
+                Inspection Progress
+            </h5>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+
+                <h2 class="text-success mb-0">
+                    {{ completed_count }} / {{ total_points }}
+                </h2>
+
+                <span class="text-muted">
+                    {% if total_points %}
+                        {% widthratio completed_count total_points 100 %}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </span>
+
+            </div>
+
+            {% if total_points %}
+
+            <div class="progress" style="height:12px;">
+
+                <div class="progress-bar bg-success"
+                     role="progressbar"
+                     style="width:{% widthratio completed_count total_points 100 %}%">
+                </div>
+
+            </div>
+
+            {% endif %}
+
+            <div class="small text-muted mt-2">
+               Pending: {{ pending_count }}
+                <!-- ใช้รายการด้านล่างตรวจสอบสถานะ Pending -->
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- PATROL POINTS -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-geo-alt-fill text-success me-2"></i>
+            Patrol Points
+        </h5>
+
+        <span class="badge bg-primary">
+            {{ total_points }} Points
+        </span>
+
+    </div>
+
+    {% for row in point_rows %}
+
+    <div class="card shadow-sm point-card mb-3">
+
+        <div class="card-body">
+
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                <div class="flex-grow-1">
+
+                    <h5 class="fw-bold mb-2">
+
+                        <span class="point-number">
+                            {{ row.item.sequence }}
+                        </span>
+
+                        {{ row.item.point.name }}
+
+                    </h5>
+
+                    <p class="text-muted small mb-1">
+
+                        <i class="bi bi-upc-scan me-1"></i>
+                        {{ row.item.point.code }}
+
+                    </p>
+
+                    <p class="small mb-2">
+
+                        <i class="bi bi-geo-alt me-1"></i>
+                        {{ row.item.point.address|default:"No address" }}
+
+                    </p>
+
+                    <!-- GOOGLE MAP LOCATION -->
+                    {% if row.map_url %}
+
+                    <a href="{{ row.map_url }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="map-link">
+
+                        <i class="bi bi-geo-alt-fill me-1"></i>
+                        ค้นหาจุดที่ตั้ง ใน google map
+                        <i class="bi bi-box-arrow-up-right ms-1"></i>
+
+                    </a>
+
+                    {% else %}
+
+                    <span class="text-muted small">
+
+                        <i class="bi bi-geo-alt me-1"></i>
+                        No GPS coordinates
+
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- CHECK STATUS -->
+                <div>
+
+                    {% if row.record %}
+
+                    <span class="badge bg-success">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        Checked
+                    </span>
+
+                    {% else %}
+
+                    <span class="badge bg-warning text-dark">
+                        <i class="bi bi-clock me-1"></i>
+                        Pending
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- INSPECTION RECORD -->
+            {% if row.record %}
+
+            <hr>
+
+            <div class="row g-2 small">
+
+                <div class="col-md-6">
+
+                    <strong>Checked at:</strong>
+
+                    <div class="text-muted">
+                        {{ row.record.scanned_at|date:"d/m/Y H:i:s" }}
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <strong>Distance:</strong>
+
+                    <div class="text-muted">
+                        {{ row.record.distance_meters|floatformat:1 }}
+                        meters
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% empty %}
+
+    <div class="alert alert-info">
+
+        <i class="bi bi-info-circle me-2"></i>
+        No Patrol Points found in this assignment.
+
+    </div>
+
+    {% endfor %}
+
+    <!-- BACK BUTTON -->
+    <div class="mt-4">
+
+        <a href="{% url 'my_patrol_assignments' %}"
+           class="btn btn-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to My Assignments
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

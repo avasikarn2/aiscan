@@ -1,0 +1,486 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.page-header {
+    background: linear-gradient(135deg, #35b276, #218c5b);
+    color: white;
+    border-radius: 15px;
+    padding: 25px;
+}
+
+.calendar-day {
+    min-height: 125px;
+    border: 1px solid #dee2e6;
+    background: #fff;
+    padding: 7px;
+}
+
+.calendar-day.today {
+    background: #f0fff6;
+    border: 2px solid #35b276;
+}
+
+.calendar-day.other-month {
+    background: #f8f9fa;
+    color: #adb5bd;
+}
+
+.calendar-date {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.calendar-event {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-size: 12px;
+    margin-bottom: 4px;
+    white-space: normal;
+}
+
+.calendar-create {
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-weekday {
+    text-align: center;
+    font-weight: bold;
+    background: #e9f7ef;
+    padding: 10px;
+    border: 1px solid #dee2e6;
+}
+
+@media (max-width: 768px) {
+    .calendar-day {
+        min-height: 100px;
+        padding: 3px;
+    }
+
+    .calendar-event {
+        font-size: 10px;
+        padding: 2px;
+    }
+
+    .calendar-create {
+        font-size: 10px;
+    }
+}
+</style>
+
+<div class="container-fluid py-4">
+
+    <div class="page-header mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+                <h3 class="fw-bold mb-2">
+                    <i class="bi bi-calendar3 me-2"></i>
+                    Patrol Assignments Calendar
+                </h3>
+
+                <p class="mb-0 opacity-75">
+                    Manage Patrol Assignments by Date
+                </p>
+            </div>
+
+            <a href="{% url 'staff_patrol_dashboard' %}"
+               class="btn btn-light">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to Patrol Dashboard
+            </a>
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+
+        <div class="card-header bg-white">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                <div class="d-flex gap-2">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            id="prevMonth">Previous Month
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-success"
+                            id="todayBtn">
+                        Today
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            id="nextMonth">Next Month
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+
+                <h4 class="fw-bold mb-0" id="monthTitle"></h4>
+
+            </div>
+
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="calendar-grid">
+
+                <div class="calendar-weekday">Sunday</div>
+                <div class="calendar-weekday">Monday</div>
+                <div class="calendar-weekday">Tuesday</div>
+                <div class="calendar-weekday">Wednesday</div>
+                <div class="calendar-weekday">Thursday</div>
+                <div class="calendar-weekday">Friday</div>
+                <div class="calendar-weekday">Saturday</div>
+
+            </div>
+
+            <div class="calendar-grid" id="calendarDays"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ASSIGNMENT MODAL -->
+
+<div class="modal fade"
+     id="assignmentModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-success text-white">
+
+                <h5 class="modal-title">
+                    <i class="bi bi-calendar-plus me-2"></i>
+                    Patrol Assignment
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <div class="modal-body" id="assignmentModalBody">
+
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success"></div>
+                    <p class="mt-2">Loading form...</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{{ events|json_script:"patrol-events-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const events = JSON.parse(
+        document.getElementById('patrol-events-data').textContent
+    );
+
+    const calendarDays = document.getElementById('calendarDays');
+    const monthTitle = document.getElementById('monthTitle');
+
+    const modalElement = document.getElementById('assignmentModal');
+    const modalBody = document.getElementById('assignmentModalBody');
+
+    const assignmentModal = new bootstrap.Modal(modalElement);
+
+    const createUrl = "{% url 'staff_patrol_assignment_create' %}";
+    const editUrlTemplate = "{% url 'staff_patrol_assignment_edit' 0 %}";
+
+    const today = new Date();
+    let currentMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+    );
+
+    function formatDate(date) {
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+    }
+
+    function openAssignmentForm(url) {
+
+        modalBody.innerHTML = `
+            <div class="text-center py-5">
+                <div class="spinner-border text-success"></div>
+                <p class="mt-2">Loading form...</p>
+            </div>
+        `;
+
+        assignmentModal.show();
+
+        fetch(url, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+
+            if (data.html) {
+                modalBody.innerHTML = data.html;
+            } else {
+                modalBody.innerHTML = `
+                    <div class="alert alert-danger">
+                        Unable to load assignment form.
+                    </div>
+                `;
+            }
+
+        })
+        .catch(error => {
+
+            modalBody.innerHTML = `
+                <div class="alert alert-danger">
+                    Error loading form.
+                </div>
+            `;
+
+            console.error(error);
+        });
+    }
+
+    function createAssignment(date) {
+
+        const url = `${createUrl}?date=${date}`;
+
+        openAssignmentForm(url);
+    }
+
+    function editAssignment(id) {
+
+        const url = editUrlTemplate.replace('/0/edit/', `/${id}/edit/`);
+
+        openAssignmentForm(url);
+    }
+
+    function renderCalendar() {
+
+        calendarDays.innerHTML = '';
+
+        const year = currentMonth.getFullYear();
+        const month = currentMonth.getMonth();
+
+        monthTitle.textContent = currentMonth.toLocaleDateString(
+            'en-US',
+            {
+                month: 'long',
+                year: 'numeric'
+            }
+        );
+
+        const firstDay = new Date(year, month, 1);
+        const startDay = firstDay.getDay();
+
+        const startDate = new Date(year, month, 1 - startDay);
+
+        for (let i = 0; i < 42; i++) {
+
+            const date = new Date(startDate);
+            date.setDate(startDate.getDate() + i);
+
+            const dateString = formatDate(date);
+
+            const cell = document.createElement('div');
+            cell.className = 'calendar-day';
+
+            if (date.getMonth() !== month) {
+                cell.classList.add('other-month');
+            }
+
+            if (dateString === formatDate(today)) {
+                cell.classList.add('today');
+            }
+
+            const dateHeader = document.createElement('div');
+            dateHeader.className = 'calendar-date';
+            dateHeader.textContent = date.getDate();
+
+            cell.appendChild(dateHeader);
+
+            const dayEvents = events.filter(
+                event => event.date === dateString
+            );
+
+            if (dayEvents.length === 0) {
+
+                const createButton = document.createElement('button');
+
+                createButton.type = 'button';
+                createButton.className =
+                    'btn btn-sm btn-outline-success calendar-create';
+
+                createButton.textContent = '+ Not Set';
+
+                createButton.addEventListener('click', function () {
+                    createAssignment(dateString);
+                });
+
+                cell.appendChild(createButton);
+
+            } else {
+
+                dayEvents.forEach(function (event) {
+
+                    const eventButton = document.createElement('button');
+
+                    eventButton.type = 'button';
+                    eventButton.className =
+                        'btn btn-sm btn-success calendar-event';
+
+                    eventButton.textContent =
+                        `${event.code} - ${event.title} (${event.status_display})`;
+
+                    eventButton.addEventListener('click', function () {
+                        editAssignment(event.id);
+                    });
+
+                    cell.appendChild(eventButton);
+                });
+
+                const addButton = document.createElement('button');
+
+                addButton.type = 'button';
+                addButton.className =
+                    'btn btn-sm btn-outline-success calendar-create';
+
+                addButton.textContent = '+ Add';
+
+                addButton.addEventListener('click', function () {
+                    createAssignment(dateString);
+                });
+
+                cell.appendChild(addButton);
+            }
+
+            calendarDays.appendChild(cell);
+        }
+    }
+
+    document.getElementById('prevMonth').addEventListener(
+        'click',
+        function () {
+            currentMonth.setMonth(currentMonth.getMonth() - 1);
+            renderCalendar();
+        }
+    );
+
+    document.getElementById('nextMonth').addEventListener(
+        'click',
+        function () {
+            currentMonth.setMonth(currentMonth.getMonth() + 1);
+            renderCalendar();
+        }
+    );
+
+    document.getElementById('todayBtn').addEventListener(
+        'click',
+        function () {
+            currentMonth = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                1
+            );
+
+            renderCalendar();
+        }
+    );
+
+    // AJAX submit form
+    modalBody.addEventListener('submit', function (event) {
+
+        const form = event.target.closest('form');
+
+        if (!form) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const formData = new FormData(form);
+
+        const submitButton = form.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Saving...';
+        }
+
+        fetch(form.action || window.location.href, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(async response => {
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                if (data.html) {
+                    modalBody.innerHTML = data.html;
+                }
+
+                return;
+            }
+
+            if (data.success) {
+
+                assignmentModal.hide();
+
+                // Refresh Calendar to display the saved assignment
+                window.location.reload();
+            }
+        })
+        .catch(error => {
+
+            console.error(error);
+
+            alert('Error saving Patrol Assignment.');
+        });
+    });
+
+    renderCalendar();
+
+});
+</script>
+
+{% endblock %}

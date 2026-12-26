@@ -1,0 +1,146 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="card shadow-sm mx-auto" style="max-width:520px;">
+
+        <div class="card-body p-4">
+
+            <h4 class="text-center">
+                <i class="bi bi-geo-alt-fill text-success"></i>
+                Patrol Point Verification
+            </h4>
+
+            <hr>
+
+            <h5>{{ point.name }}</h5>
+
+            <p class="text-muted">
+                Point Code: {{ point.code }}
+            </p>
+
+            <p>
+                GPS Radius: {{ point.radius_meters }} meters
+            </p>
+
+            <hr>
+
+            <form method="post" id="patrolForm">
+                {% csrf_token %}
+
+                <label class="form-label">
+                    Select Your Assignment
+                </label>
+
+                <select name="assignment_point_id"
+                        id="assignmentPoint"
+                        class="form-select mb-3"
+                        required>
+
+                    {% for choice in choices %}
+
+                        {% if not choice.record %}
+                        <option value="{{ choice.item.pk }}">
+                            {{ choice.item.assignment.assignment_code }}
+                            -
+                            {{ choice.item.assignment.title }}
+                        </option>
+                        {% endif %}
+
+                    {% endfor %}
+
+                </select>
+
+                <div class="mb-3">
+                    {% for choice in choices %}
+                        {% if choice.record %}
+                        <div class="alert alert-success py-2">
+                            Already checked:
+                            {{ choice.item.assignment.assignment_code }}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <input type="hidden" name="latitude" id="latitude">
+                <input type="hidden" name="longitude" id="longitude">
+                <input type="hidden" name="accuracy" id="accuracy">
+
+                <button type="button"
+                        id="scanButton"
+                        class="btn btn-success w-100"
+                        onclick="verifyPatrolGPS()">
+                    <i class="bi bi-geo-alt"></i>
+                    Verify GPS & Submit
+                </button>
+
+                <div id="gpsMessage"
+                     class="text-center mt-3"></div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+function verifyPatrolGPS() {
+
+    const button = document.getElementById('scanButton');
+    const message = document.getElementById('gpsMessage');
+
+    if (!document.getElementById('assignmentPoint').value) {
+        message.innerHTML =
+            '<span class="text-danger">No pending assignment for this point.</span>';
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        message.innerHTML =
+            '<span class="text-danger">GPS is not supported by this browser.</span>';
+        return;
+    }
+
+    button.disabled = true;
+    message.innerHTML = 'Getting GPS location...';
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            document.getElementById('latitude').value =
+                position.coords.latitude;
+
+            document.getElementById('longitude').value =
+                position.coords.longitude;
+
+            document.getElementById('accuracy').value =
+                position.coords.accuracy;
+
+            message.innerHTML = 'Submitting patrol record...';
+
+            document.getElementById('patrolForm').submit();
+        },
+
+        function(error) {
+
+            button.disabled = false;
+
+            message.innerHTML =
+                '<span class="text-danger">' +
+                'Unable to get GPS location. Please allow location access and try again.' +
+                '</span>';
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+        }
+    );
+}
+</script>
+{% endblock %}

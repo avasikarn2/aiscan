@@ -1,0 +1,424 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+<div class="container py-4">
+
+	<div class="page-header mb-4">
+			<!-- Header -->
+
+		<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+			<div>
+				<h2 class="fw-bold">
+					<i class="bi bi-calendar2-plus text-primary"></i>
+					Bulk Holiday Schedule
+				</h2>
+				<p class="text-muted mb-0">
+					กำหนดวันหยุดหรือวันทำงานพิเศษให้พนักงานหลายคน
+				</p>
+			</div>
+
+			<a href="{% url 'director_holiday_work_schedule' %}"
+			   class="btn btn-light">
+				<i class="bi bi-calendar-week"></i>
+				Back to Calendar
+			</a>
+		</div>
+	</div>
+    {% if errors %}
+        <div class="alert alert-danger">
+            <strong>กรุณาตรวจสอบข้อมูล:</strong>
+            <ul class="mb-0 mt-2">
+                {% for error in errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Schedule Information</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <!-- Holiday Name -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Holiday / Event Name
+                    </label>
+                    <input type="text"
+                           name="holiday_name"
+                           class="form-control"
+                           maxlength="255"
+                           required
+                           value="{{ form_data.holiday_name|default:'' }}"
+                           placeholder="เช่น Songkran Festival 2027">
+                </div>
+
+                <!-- Date Range -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Start Date</label>
+                        <input type="date"
+                               name="start_date"
+                               class="form-control"
+                               required
+                               value="{{ form_data.start_date|default:'' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">End Date</label>
+                        <input type="date"
+                               name="end_date"
+                               class="form-control"
+                               required
+                               value="{{ form_data.end_date|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Day Type -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Day Type</label>
+                    <select name="day_type"
+                            id="dayType"
+                            class="form-select"
+                            required>
+                        <option value="day_off"
+                            {% if form_data.day_type == "day_off" %}selected{% endif %}>
+                            Day Off
+                        </option>
+                        <option value="working"
+                            {% if form_data.day_type == "working" %}selected{% endif %}>
+                            Working Day (Make-up Work)
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Work Time -->
+                <div class="row g-3 mb-3" id="workTimeFields">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Start Time</label>
+                        <input type="time"
+                               name="start_time"
+                               id="startTime"
+                               class="form-control"
+                               value="{{ form_data.start_time|default:'' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">End Time</label>
+                        <input type="time"
+                               name="end_time"
+                               id="endTime"
+                               class="form-control"
+                               value="{{ form_data.end_time|default:'' }}">
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Target -->
+                <h5 class="fw-bold mb-3">Target Employees</h5>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Employee Group
+                    </label>
+
+                    <select name="target_type"
+                            id="targetType"
+                            class="form-select"
+                            required>
+
+                        <option value="all"
+                            {% if form_data.target_type == "all" or not form_data.target_type %}selected{% endif %}>
+                            All Employees (User / Staff)
+                        </option>
+
+                        <option value="department"
+                            {% if form_data.target_type == "department" %}selected{% endif %}>
+                            Selected Department
+                        </option>
+
+                        <option value="selected"
+                            {% if form_data.target_type == "selected" %}selected{% endif %}>
+                            Selected Employees
+                        </option>
+
+                    </select>
+                </div>
+
+                <!-- Department -->
+                <div class="mb-3" id="departmentField">
+                    <label class="form-label fw-bold">Department</label>
+
+                    <select name="department_id" class="form-select">
+                        <option value="">-- Select Department --</option>
+
+                        {% for department in departments %}
+                            <option value="{{ department.id }}"
+                                {% if form_data.department_id == department.id|stringformat:"s" %}selected{% endif %}>
+                                {{ department.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Selected Employees -->
+                <div class="mb-3" id="employeeField">
+                    <label class="form-label fw-bold">
+                        Select Employees
+                    </label>
+
+                    <select name="profile_ids"
+                            class="form-select"
+                            multiple
+                            size="8">
+
+                        {% for employee in employees %}
+                            <option value="{{ employee.id }}"
+                                {% if employee.id|stringformat:"s" in form_data.profile_ids %}selected{% endif %}>
+                                {{ employee.your_name|default:employee.user.username }}
+                                -
+                                {{ employee.department_name.name|default:"No Department" }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <small class="text-muted">
+                        กด Ctrl ค้างไว้เพื่อเลือกพนักงานหลายคน
+                    </small>
+                </div>
+
+                <hr>
+
+                <!-- Conflict Policy -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Existing Schedule Policy
+                    </label>
+
+                    <select name="conflict_policy" class="form-select">
+
+                        <option value="skip"
+                            {% if form_data.conflict_policy == "skip" or not form_data.conflict_policy %}selected{% endif %}>
+                            Skip Existing - ไม่แก้ไขรายการเดิม
+                        </option>
+
+                        <option value="replace"
+                            {% if form_data.conflict_policy == "replace" %}selected{% endif %}>
+                            Replace Existing - แทนที่รายการเดิม
+                        </option>
+
+                    </select>
+                </div>
+
+                <!-- Note -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Note</label>
+                    <textarea name="note"
+                              class="form-control"
+                              rows="3"
+                              placeholder="รายละเอียดเพิ่มเติม">{{ form_data.note|default:'' }}</textarea>
+                </div>
+
+                <!-- Preview Result -->
+                {% if preview %}
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-clipboard-check"></i>
+                                Preview Before Saving
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+
+                            <h5 class="fw-bold">
+                                {{ preview.holiday_name }}
+                            </h5>
+
+                            <p>
+                                {{ preview.start_date|date:"d/m/Y" }}
+                                -
+                                {{ preview.end_date|date:"d/m/Y" }}
+                            </p>
+
+                            <div class="row g-3">
+
+                                <div class="col-6 col-md-3">
+                                    <div class="preview-box">
+                                        <h3>{{ preview.employee_count }}</h3>
+                                        <small>Employees</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="preview-box">
+                                        <h3>{{ preview.date_count }}</h3>
+                                        <small>Dates</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="preview-box">
+                                        <h3 class="text-success">
+                                            {{ preview.new_count }}
+                                        </h3>
+                                        <small>New Records</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="preview-box">
+                                        <h3 class="text-warning">
+                                            {{ preview.existing_count }}
+                                        </h3>
+                                        <small>Existing Records</small>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <hr>
+
+                            <p>
+                                <strong>Action:</strong>
+                                {% if preview.day_type == "day_off" %}
+                                    Day Off
+                                {% else %}
+                                    Working Day
+                                {% endif %}
+                            </p>
+
+                            <p>
+                                <strong>Will be saved:</strong>
+                                <span class="text-success fw-bold">
+                                    {{ preview.save_count }} records
+                                </span>
+                            </p>
+
+                            <p>
+                                <strong>Will be skipped:</strong>
+                                {{ preview.skip_count }} records
+                            </p>
+
+                            <p class="text-muted mb-0">
+                                Shift Worker และ Director จะไม่ถูกนำมาคำนวณ
+                            </p>
+
+                        </div>
+                    </div>
+
+                    <!-- Confirmation -->
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        กรุณาตรวจสอบข้อมูล Preview ก่อนยืนยันบันทึก
+                    </div>
+                {% endif %}
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="submit"
+                            name="action"
+                            value="preview"
+                            class="btn btn-outline-primary">
+                        <i class="bi bi-eye"></i>
+                        Preview
+                    </button>
+
+                    {% if preview %}
+                        <button type="submit"
+                                name="action"
+                                value="save"
+                                class="btn btn-success"
+                                onclick="return confirm('ยืนยันบันทึก Bulk Holiday Schedule ตาม Preview นี้หรือไม่?')">
+                            <i class="bi bi-check-circle"></i>
+                            Confirm & Save
+                        </button>
+                    {% endif %}
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<style>
+.preview-box {
+    background: #f8fafc;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 15px;
+    text-align: center;
+}
+
+.preview-box h3 {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+@media(max-width:576px) {
+    .preview-box {
+        padding: 10px 5px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    const targetType = document.getElementById("targetType");
+    const departmentField = document.getElementById("departmentField");
+    const employeeField = document.getElementById("employeeField");
+
+    const dayType = document.getElementById("dayType");
+    const workTimeFields = document.getElementById("workTimeFields");
+
+    const startTime = document.getElementById("startTime");
+    const endTime = document.getElementById("endTime");
+
+    function updateTargetFields() {
+        departmentField.style.display =
+            targetType.value === "department" ? "block" : "none";
+
+        employeeField.style.display =
+            targetType.value === "selected" ? "block" : "none";
+    }
+
+    function updateTimeFields() {
+        const isWorking = dayType.value === "working";
+
+        workTimeFields.style.display =
+            isWorking ? "flex" : "none";
+
+        startTime.required = isWorking;
+        endTime.required = isWorking;
+    }
+
+    targetType.addEventListener("change", updateTargetFields);
+    dayType.addEventListener("change", updateTimeFields);
+
+    updateTargetFields();
+    updateTimeFields();
+
+});
+</script>
+
+{% endblock %}

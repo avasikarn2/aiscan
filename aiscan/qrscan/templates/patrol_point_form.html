@@ -1,0 +1,219 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+
+<div class="container py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3 class="fw-bold mb-2">
+                    <i class="bi bi-diagram-3-fill me-2"></i>
+                    Patrol Point Management
+                </h3>
+                <p class="mb-0 opacity-75">
+                    Manage Patrol Points
+                </p>
+            </div>
+
+            <a href="{% url 'staff_patrol_points' %}"
+               class="btn btn-light">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to Staff Patrol Points
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-geo-alt-fill text-success me-2"></i>
+                {{ title }}
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- POINT INFORMATION -->
+                <h6 class="text-success fw-bold mb-3">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Point Information
+                </h6>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.code.label }}
+                        </label>
+                        {{ form.code }}
+                        {{ form.code.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.name.label }}
+                        </label>
+                        {{ form.name }}
+                        {{ form.name.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.point_type.label }}
+                        </label>
+                        {{ form.point_type }}
+                        {{ form.point_type.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.radius_meters.label }}
+                        </label>
+                        {{ form.radius_meters }}
+                        {{ form.radius_meters.errors }}
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <!-- LOCATION INFORMATION -->
+                <h6 class="text-success fw-bold mb-3">
+                    <i class="bi bi-geo-alt me-2"></i>
+                    Location Information
+                </h6>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-12">
+                        <label class="form-label">
+                            {{ form.address.label }}
+                        </label>
+                        {{ form.address }}
+                        {{ form.address.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.province.label }}
+                        </label>
+                        {{ form.province }}
+                        {{ form.province.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.district.label }}
+                        </label>
+                        {{ form.district }}
+                        {{ form.district.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.latitude.label }}
+                        </label>
+                        {{ form.latitude }}
+                        {{ form.latitude.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.longitude.label }}
+                        </label>
+                        {{ form.longitude }}
+                        {{ form.longitude.errors }}
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <!-- CONTACT INFORMATION -->
+                <h6 class="text-success fw-bold mb-3">
+                    <i class="bi bi-person-lines-fill me-2"></i>
+                    Contact Information
+                </h6>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.contact_name.label }}
+                        </label>
+                        {{ form.contact_name }}
+                        {{ form.contact_name.errors }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.contact_phone.label }}
+                        </label>
+                        {{ form.contact_phone }}
+                        {{ form.contact_phone.errors }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">
+                            {{ form.note.label }}
+                        </label>
+                        {{ form.note }}
+                        {{ form.note.errors }}
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <!-- STATUS -->
+                <div class="mb-4">
+                    <div class="form-check form-switch">
+                        {{ form.is_active }}
+                        <label class="form-check-label">
+                            {{ form.is_active.label }}
+                        </label>
+                    </div>
+                    {{ form.is_active.errors }}
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-save me-1"></i>
+                        Save Patrol Point
+                    </button>
+
+                    <a href="{% url 'staff_patrol_points' %}"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Patrol Real-time Attendance Dashboard{% endblock %}
+
+{% block content %}
+<style>
+.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+<div class="container-fluid py-4">
+
+  <!-- PAGE HEADER -->
+	<div class="page-header mb-4">
+		<div class="d-flex justify-content-between align-items-center mb-4">
+			<div>
+				<h3 class="fw-bold">
+					<i class="bi bi-shield-check text-success"></i>
+					Patrol Monitoring Dashboard
+				</h3>
+				<p class="text-muted mb-0">
+					Monitor patrol assignments and officer activities
+				</p>
+			</div>
+			<div class="d-flex justify-content-end align-items-center gap-2 mt-2">
+
+				<span id="liveStatus"
+					  class="badge bg-success">
+					<i class="bi bi-broadcast me-1"></i>
+					LIVE
+				</span>
+
+				<small class="text-white">
+					Last Updated:
+					<span id="lastUpdated">--:--:--</span>
+				</small>
+
+			</div>
+			<div>
+			     <a href="{% url 'staff_dashboard' %}"
+                   class="btn btn-light">
+
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Staff Dashboard
+                </a>
+            </div>
+			<span class="badge bg-success">Staff / Director</span>
+		</div>
+	</div>
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+
+                <div class="col-md-3">
+                    <label class="form-label">Patrol Date</label>
+                    <input type="date"
+                           name="date"
+                           class="form-control"
+                           value="{{ selected_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Assignment</label>
+                    <select name="assignment" class="form-select">
+                        <option value="">All Assignments</option>
+                        {% for a in assignment_list %}
+                        <option value="{{ a.id }}"
+                            {% if request.GET.assignment == a.id|stringformat:"s" %}
+                                selected
+                            {% endif %}>
+                            {{ a.assignment_code }} - {{ a.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Officer</label>
+                    <select name="officer" class="form-select">
+                        <option value="">All Officers</option>
+                        {% for officer in officer_choices %}
+                        <option value="{{ officer.id }}"
+                            {% if selected_officer == officer.id|stringformat:"s" %}
+                                selected
+                            {% endif %}>
+                            {{ officer.get_full_name|default:officer.username }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button class="btn btn-success w-100">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                    <a href="{% url 'patrol_monitoring_dashboard' %}"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4" id="summaryCards">
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Assigned Tasks</div>
+                    <h2 class="fw-bold">{{ total_tasks }}</h2>
+                    <i class="bi bi-list-task text-primary"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Inspected</div>
+                    <h2 class="fw-bold text-success">
+                        {{ completed_tasks }}
+                    </h2>
+                    <i class="bi bi-check-circle text-success"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Pending</div>
+                    <h2 class="fw-bold text-warning">
+                        {{ pending_tasks }}
+                    </h2>
+                    <i class="bi bi-clock-history text-warning"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Completion Rate</div>
+                    <h2 class="fw-bold">{{ completion_rate }}%</h2>
+                    <div class="progress mt-2" style="height:8px">
+                        <div class="progress-bar bg-success"
+                             style="width:{{ completion_rate }}%">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Officer Monitoring Summary -->
+    <div class="card shadow-sm mb-4" id="officerMonitoring">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-people"></i>
+            Officer Monitoring
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Officer</th>
+                        <th>Assigned</th>
+                        <th>Inspected</th>
+                        <th>Pending</th>
+                        <th>Progress</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in officer_summary %}
+                    <tr>
+                        <td>
+                            {{ row.officer.get_full_name|default:row.officer.username }}
+                        </td>
+                        <td>{{ row.assigned }}</td>
+                        <td class="text-success fw-bold">
+                            {{ row.completed }}
+                        </td>
+                        <td class="text-warning fw-bold">
+                            {{ row.pending }}
+                        </td>
+                        <td style="min-width:130px">
+                            {% widthratio row.completed row.assigned 100 as progress %}
+                            <div class="progress" style="height:8px">
+                                <div class="progress-bar bg-success"
+                                     style="width:{{ progress }}%">
+                                </div>
+                            </div>
+                            <small>{{ progress }}%</small>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            No officer assignments found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Patrol Point Status -->
+    <div class="card shadow-sm mb-4" id="patrolPointStatus">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-geo-alt"></i>
+            Patrol Point Status
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Assignment</th>
+                        <th>Officer</th>
+                        <th>Point Code</th>
+                        <th>Patrol Point</th>
+                        <th>Status</th>
+                        <th>Inspection Time</th>
+                        <th>Distance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in task_rows %}
+                    <tr>
+                        <td>{{ row.assignment.assignment_code }}</td>
+                        <td>
+                            {{ row.officer.get_full_name|default:row.officer.username }}
+                        </td>
+                        <td>{{ row.item.point.code }}</td>
+                        <td>{{ row.item.point.name }}</td>
+                        <td>
+                            {% if row.record %}
+                            <span class="badge bg-success">Inspected</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.record %}
+                            {{ row.record.scanned_at|date:"H:i:s" }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.record %}
+                            {{ row.record.distance_meters|floatformat:1 }} m
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No patrol tasks found for this date.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Patrol History -->
+    <div class="card shadow-sm" id="patrolHistory">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-clock-history"></i>
+            Patrol Inspection History
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date / Time</th>
+                        <th>Officer</th>
+                        <th>Assignment</th>
+                        <th>Point</th>
+                        <th>GPS Distance</th>
+                        <th>GPS Accuracy</th>
+                        <th>Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>{{ record.scanned_at|date:"d/m/Y H:i:s" }}</td>
+                        <td>
+                            {{ record.officer.get_full_name|default:record.officer.username }}
+                        </td>
+                        <td>
+                            {{ record.assignment_point.assignment.assignment_code }}
+                        </td>
+                        <td>
+                            {{ record.assignment_point.point.code }}
+                            <br>
+                            <small class="text-muted">
+                                {{ record.assignment_point.point.name }}
+                            </small>
+                        </td>
+                        <td>{{ record.distance_meters|floatformat:1 }} m</td>
+                        <td>
+                            {% if record.gps_accuracy != None %}
+                                {{ record.gps_accuracy|floatformat:1 }} m
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ record.note|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No inspection history found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const REFRESH_INTERVAL = 5000;
+
+    const refreshTargets = [
+        'summaryCards',
+        'officerMonitoring',
+        'patrolPointStatus',
+        'patrolHistory'
+    ];
+
+    const liveStatus = document.getElementById('liveStatus');
+    const lastUpdated = document.getElementById('lastUpdated');
+
+    let isRefreshing = false;
+
+    function updateLiveStatus(isOnline) {
+
+        if (isOnline) {
+
+            liveStatus.className = 'badge bg-success';
+
+            liveStatus.innerHTML = `
+                <i class="bi bi-broadcast me-1"></i>
+                LIVE
+            `;
+
+            lastUpdated.textContent = new Date().toLocaleTimeString(
+                'en-GB',
+                { hour12: false }
+            );
+
+        } else {
+
+            liveStatus.className = 'badge bg-danger';
+
+            liveStatus.innerHTML = `
+                <i class="bi bi-wifi-off me-1"></i>
+                OFFLINE
+            `;
+        }
+    }
+
+    async function refreshDashboard() {
+
+        if (isRefreshing || document.hidden) {
+            return;
+        }
+
+        isRefreshing = true;
+
+        try {
+
+            const response = await fetch(window.location.href, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            const html = await response.text();
+
+            const parser = new DOMParser();
+
+            const newDocument = parser.parseFromString(
+                html,
+                'text/html'
+            );
+
+            // Replace only dashboard data sections
+            refreshTargets.forEach(function (id) {
+
+                const currentElement = document.getElementById(id);
+
+                const newElement = newDocument.getElementById(id);
+
+                if (currentElement && newElement) {
+
+                    currentElement.replaceWith(
+                        newElement.cloneNode(true)
+                    );
+
+                } else {
+
+                    console.warn(
+                        'Live monitoring target not found:',
+                        id
+                    );
+                }
+            });
+
+            updateLiveStatus(true);
+
+        } catch (error) {
+
+            console.error('Live Monitoring Error:', error);
+
+            updateLiveStatus(false);
+
+        } finally {
+
+            isRefreshing = false;
+        }
+    }
+
+    // Initial timestamp
+    updateLiveStatus(true);
+
+    // Refresh every 5 seconds
+    setInterval(refreshDashboard, REFRESH_INTERVAL);
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}My Attendance Report{% endblock %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+	<div class="page-header mb-4">
+		<div class="d-flex justify-content-between align-items-center mb-3">
+			<div>
+				<h3>My Attendance Report</h3>
+				<p class="text-muted mb-0">
+					Real-time attendance history
+				</p>
+			</div>
+
+			<span class="badge bg-success" id="liveStatus">
+				Live
+			</span>
+			<div class="d-flex justify-content-end mb-4 gap-2">
+				<a href="{% url 'dashboard' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to User Dashboard
+				</a>
+			</div>
+		</div>
+	</div>
+    <!-- SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-muted">Check In</div>
+                    <h2 id="checkinCount" class="text-success">
+                        {{ summary.total_checkin|default:0 }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-muted">Check Out</div>
+                    <h2 id="checkoutCount" class="text-primary">
+                        {{ summary.total_checkout|default:0 }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-muted">Leave</div>
+                    <h2 id="leaveCount" class="text-warning">
+                        {{ summary.total_leave|default:0 }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ATTENDANCE TABLE -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white d-flex justify-content-between">
+            <strong>Today's Attendance History</strong>
+            <small class="text-muted">
+                Updated: <span id="lastUpdated">--:--:--</span>
+            </small>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+						<th>Punctuality_Status</th>
+                        <th>OfficeCheckIn</th>
+                        <th>Method</th>
+                        <th>GPS</th>
+                    </tr>
+                </thead>
+
+                <tbody id="attendanceTable">
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            Loading attendance...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const apiUrl = "{% url 'user_attendance_report_api' %}";
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    function statusBadge(status) {
+        const badges = {
+            check_in: '<span class="badge bg-success">Check In</span>',
+            check_out: '<span class="badge bg-primary">Check Out</span>',
+            leave: '<span class="badge bg-warning text-dark">Leave</span>'
+        };
+
+        return badges[status] ||
+            `<span class="badge bg-secondary">${escapeHTML(status)}</span>`;
+    }
+
+    async function loadAttendance() {
+
+        const table = document.getElementById("attendanceTable");
+        const liveStatus = document.getElementById("liveStatus");
+
+        try {
+
+            const response = await fetch(apiUrl, {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to load attendance");
+            }
+
+            const result = await response.json();
+
+            let html = "";
+
+            if (result.records.length === 0) {
+
+                html = `
+                    <tr>
+                        <td colspan="6"
+                            class="text-center text-muted py-4">
+                            No attendance records today
+                        </td>
+                    </tr>
+                `;
+
+            } else {
+
+                result.records.forEach(item => {
+
+                    const gps =
+                        item.latitude !== null &&
+                        item.longitude !== null
+                        ? `${escapeHTML(item.latitude)}, ${escapeHTML(item.longitude)}`
+                        : "-";
+
+                    html += `
+                        <tr>
+                            <td>${escapeHTML(item.date)}</td>
+                            <td class="fw-bold">
+                                ${escapeHTML(item.time)}
+                            </td>
+                            <td>${statusBadge(item.status)}</td>
+							<td>${statusBadge(item.punctuality_status)}</td>
+                            <td>${escapeHTML(item.office)}</td>
+                            <td>${escapeHTML(item.method)}</td>
+                            <td>
+                                <small>${gps}</small>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            table.innerHTML = html;
+
+            document.getElementById("checkinCount").textContent =
+                result.summary.total_checkin;
+
+            document.getElementById("checkoutCount").textContent =
+                result.summary.total_checkout;
+
+            document.getElementById("leaveCount").textContent =
+                result.summary.total_leave;
+
+            document.getElementById("lastUpdated").textContent =
+                result.server_time;
+
+            liveStatus.textContent = "Live";
+            liveStatus.className = "badge bg-success";
+
+        } catch (error) {
+
+            liveStatus.textContent = "Connection Error";
+            liveStatus.className = "badge bg-danger";
+
+            console.error(error);
+        }
+    }
+
+    loadAttendance();
+
+    // Refresh ทุก 5 วินาที
+    setInterval(loadAttendance, 5000);
+
+});
+</script>
+{% endblock %}

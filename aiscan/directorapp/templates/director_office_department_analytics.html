@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}OfficeCheckIn & Department Analytics{% endblock %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+<div class="container-fluid py-4">
+	<div class="page-header mb-4">
+		<!-- Header -->
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+			<div>
+				<h3 class="fw-bold mb-1">
+					<i class="bi bi-buildings text-success me-2"></i>
+					OfficeCheckIn & Department Analytics
+				</h3>
+				<p class="text-muted mb-0">
+					Executive Workforce Attendance Analysis
+				</p>
+			</div>
+
+			<div>
+				<a href="{% url 'director_main' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to Director Main Mnagement
+				</a>
+			</div>
+		</div>
+	</div>
+    <!-- Date Filter -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <form method="GET">
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Start Date</label>
+                        <input type="date"
+                               name="start_date"
+                               class="form-control"
+                               value="{{ start_date|date:'Y-m-d' }}">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">End Date</label>
+                        <input type="date"
+                               name="end_date"
+                               class="form-control"
+                               value="{{ end_date|date:'Y-m-d' }}">
+                    </div>
+
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit"
+                                class="btn btn-success flex-grow-1">
+                            <i class="bi bi-search me-1"></i>
+                            Analyze
+                        </button>
+
+                        <a href="{% url 'director_office_department_analytics' %}"
+                           class="btn btn-outline-secondary">
+                            Reset
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Summary KPI -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Employees</div>
+                    <h2 class="fw-bold mb-0">
+                        {{ summary.total_employees }}
+                    </h2>
+                    <small class="text-muted">Unique employees</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Records</div>
+                    <h2 class="fw-bold mb-0">
+                        {{ summary.total_records }}
+                    </h2>
+                    <small class="text-muted">Attendance records</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-success small">Check In</div>
+                    <h2 class="fw-bold text-success mb-0">
+                        {{ summary.check_in }}
+                    </h2>
+                    <small class="text-muted">Records</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-primary small">Check Out</div>
+                    <h2 class="fw-bold text-primary mb-0">
+                        {{ summary.check_out }}
+                    </h2>
+                    <small class="text-muted">Records</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- OfficeCheckIn Analytics -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-1">
+                <i class="bi bi-building text-success me-2"></i>
+                OfficeCheckIn Analytics
+            </h5>
+            <small class="text-muted">
+                Attendance comparison by physical work location
+            </small>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>OfficeCheckIn</th>
+                            <th>Location</th>
+                            <th class="text-center">Employees</th>
+                            <th class="text-center">Check In</th>
+                            <th class="text-center">Check Out</th>
+                            <th class="text-center">Leave</th>
+                            <th class="text-center">Absent</th>
+                            <th class="text-center">Records</th>
+                            <th style="min-width:180px;">Distribution</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in office_analytics %}
+                        <tr>
+
+                            <td class="fw-semibold">
+                                {{ row.office__name|default:"Office not specified" }}
+                            </td>
+
+                            <td>
+                                {{ row.office__location__name|default:"-" }}
+                            </td>
+
+                            <td class="text-center fw-bold">
+                                {{ row.employees }}
+                            </td>
+
+                            <td class="text-center text-success">
+                                {{ row.check_in }}
+                            </td>
+
+                            <td class="text-center text-primary">
+                                {{ row.check_out }}
+                            </td>
+
+                            <td class="text-center text-warning">
+                                {{ row.leave }}
+                            </td>
+
+                            <td class="text-center text-danger">
+                                {{ row.absent }}
+                            </td>
+
+                            <td class="text-center fw-bold">
+                                {{ row.total_records }}
+                            </td>
+
+                            <td>
+                                <div class="progress"
+                                     style="height:12px;">
+
+                                    <div class="progress-bar bg-success"
+                                         style="width:{{ row.check_in_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-primary"
+                                         style="width:{{ row.check_out_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-warning"
+                                         style="width:{{ row.leave_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-danger"
+                                         style="width:{{ row.absent_pct }}%">
+                                    </div>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="9"
+                                class="text-center text-muted py-5">
+                                No office attendance data found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Analytics -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-1">
+                <i class="bi bi-diagram-3-fill text-primary me-2"></i>
+                Department Analytics
+            </h5>
+            <small class="text-muted">
+                Attendance comparison by organizational department
+            </small>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Department</th>
+                            <th class="text-center">Employees</th>
+                            <th class="text-center">Check In</th>
+                            <th class="text-center">Check Out</th>
+                            <th class="text-center">Leave</th>
+                            <th class="text-center">Absent</th>
+                            <th class="text-center">Records</th>
+                            <th style="min-width:180px;">Distribution</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in department_analytics %}
+                        <tr>
+
+                            <td class="fw-semibold">
+                                {{ row.user__profile__department_name__name|default:"Department not specified" }}
+                            </td>
+
+                            <td class="text-center fw-bold">
+                                {{ row.employees }}
+                            </td>
+
+                            <td class="text-center text-success">
+                                {{ row.check_in }}
+                            </td>
+
+                            <td class="text-center text-primary">
+                                {{ row.check_out }}
+                            </td>
+
+                            <td class="text-center text-warning">
+                                {{ row.leave }}
+                            </td>
+
+                            <td class="text-center text-danger">
+                                {{ row.absent }}
+                            </td>
+
+                            <td class="text-center fw-bold">
+                                {{ row.total_records }}
+                            </td>
+
+                            <td>
+                                <div class="progress"
+                                     style="height:12px;">
+
+                                    <div class="progress-bar bg-success"
+                                         style="width:{{ row.check_in_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-primary"
+                                         style="width:{{ row.check_out_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-warning"
+                                         style="width:{{ row.leave_pct }}%">
+                                    </div>
+
+                                    <div class="progress-bar bg-danger"
+                                         style="width:{{ row.absent_pct }}%">
+                                    </div>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="8"
+                                class="text-center text-muted py-5">
+                                No department attendance data found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap gap-4">
+
+                <span>
+                    <span class="badge bg-success">&nbsp;</span>
+                    Check In
+                </span>
+
+                <span>
+                    <span class="badge bg-primary">&nbsp;</span>
+                    Check Out
+                </span>
+
+                <span>
+                    <span class="badge bg-warning">&nbsp;</span>
+                    Leave
+                </span>
+
+                <span>
+                    <span class="badge bg-danger">&nbsp;</span>
+                    Absent
+                </span>
+
+            </div>
+
+            <small class="text-muted d-block mt-3">
+                Distribution represents the proportion of attendance
+                records within each Office or Department.
+            </small>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

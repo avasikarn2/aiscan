@@ -1,0 +1,768 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Admin Real-time Attendance Dashboard{% endblock %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>
+<div class="container-fluid py-3 py-md-4">
+	<div class="page-header mb-4">
+		<!-- HEADER -->
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+			<div>
+				<h3 class="fw-bold mb-1">
+					<i class="bi bi-speedometer2 text-success"></i>
+					Employee Attendance Monitoring 
+				</h3>
+				<p class="text-muted mb-0">
+					search employee status and real time monitoring
+				</p>
+			</div>
+
+			<div class="d-flex align-items-center gap-2">
+				<span id="liveStatus" class="badge bg-warning px-3 py-2">
+					Loading...
+				</span>
+
+				<a href="{% url 'staff_dashboard' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left-circle"></i>
+					Back to Staff Dashboard
+				</a>
+			</div>
+		</div>
+	</div>
+
+    <!-- FILTER -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+        <div class="card-body">
+
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-funnel text-success"></i>
+                Attendance Filters
+            </h5>
+
+            <div class="row g-3">
+
+                <!-- DATE -->
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <label for="filterDate" class="form-label">
+                        Date
+                    </label>
+
+                    <input type="date"
+                           id="filterDate"
+                           class="form-control"
+                           value="{{ today }}"
+                           max="{{ today }}">
+                </div>
+
+
+                <!-- OfficeCheckIn -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="filterOffice" class="form-label">
+                        OfficeCheckIn
+                    </label>
+
+                    <select id="filterOffice"
+                            class="form-select">
+
+                        <option value="">All Offices</option>
+
+                        {% for office in offices %}
+                            <option value="{{ office.id }}">
+                                {{ office.name }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+
+                <!-- DEPARTMENT -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="filterDepartment" class="form-label">
+                        Department
+                    </label>
+
+                    <select name="department"
+                            id="filterDepartment"
+                            class="form-select">
+
+                        <option value="">All Departments</option>
+
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}">
+                                {{ dept.name }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+
+                <!-- SEARCH -->
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <label for="filterSearch" class="form-label">
+                        Employee Search
+                    </label>
+
+                    <input type="text"
+                           id="filterSearch"
+                           class="form-control"
+                           placeholder="Name / Code">
+                </div>
+
+
+                <!-- BUTTONS -->
+                <div class="col-12 col-lg-2 d-flex align-items-end gap-2">
+
+                    <button type="button"
+                            id="filterButton"
+                            class="btn btn-success flex-grow-1">
+                        <i class="bi bi-search"></i>
+                        Search
+                    </button>
+
+                    <button type="button"
+                            id="resetButton"
+                            class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        Reset
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- SUMMARY CARDS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Employees Recorded
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 id="employeeCount" class="fw-bold mb-0">
+                            0
+                        </h2>
+
+                        <i class="bi bi-people fs-2 text-secondary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Total Check In
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 id="checkinCount" class="fw-bold text-success mb-0">
+                            0
+                        </h2>
+
+                        <i class="bi bi-box-arrow-in-right fs-2 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Total Check Out
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 id="checkoutCount" class="fw-bold text-primary mb-0">
+                            0
+                        </h2>
+
+                        <i class="bi bi-box-arrow-right fs-2 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Total Leave
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 id="leaveCount" class="fw-bold text-warning mb-0">
+                            0
+                        </h2>
+
+                        <i class="bi bi-calendar-check fs-2 text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- EMPLOYEE DAILY STATUS -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-people text-success"></i>
+                Employee Daily Status
+            </h5>
+
+            <span class="badge bg-light text-dark">
+                <span id="employeeTableCount">0</span> Employees
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee</th>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Daily Status</th>
+						<th>Punctuality Status</th>
+                        <th>Latest Time</th>
+                        <th>OfficeCheckIn</th>
+                    </tr>
+                </thead>
+
+                <tbody id="employeeTable">
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+
+    <!-- ATTENDANCE HISTORY -->
+    <div class="card shadow-sm border-0 rounded-3">
+
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-clock-history text-success"></i>
+                Attendance History
+            </h5>
+
+            <small class="text-muted">
+                Last Updated:
+                <span id="lastUpdated" class="fw-bold">
+                    --:--:--
+                </span>
+            </small>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Employee</th>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Status</th>
+						<th>punctuality_status</th>
+                        <th>OfficeCheckIn</th>
+                        <th>Method</th>
+                        <th>GPS</th>
+                    </tr>
+                </thead>
+
+                <tbody id="attendanceTable">
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+<style>
+    .card {
+        border-radius: 12px;
+    }
+
+    .table th {
+        white-space: nowrap;
+        font-size: 0.875rem;
+    }
+
+    .table td {
+        font-size: 0.875rem;
+    }
+
+    #liveStatus {
+        min-width: 85px;
+        text-align: center;
+    }
+
+    @media (max-width: 576px) {
+        h3 {
+            font-size: 1.25rem;
+        }
+
+        .card-body {
+            padding: 1rem;
+        }
+
+        .table th,
+        .table td {
+            white-space: nowrap;
+        }
+    }
+</style>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const apiUrl = "{% url 'staff_attendance_monitoring_api' %}";
+
+    const dateInput = document.getElementById("filterDate");
+    const officeInput = document.getElementById("filterOffice");
+    const departmentInput = document.getElementById("filterDepartment");
+    const searchInput = document.getElementById("filterSearch");
+
+    const liveStatus = document.getElementById("liveStatus");
+
+    let currentController = null;
+    let refreshTimer = null;
+
+
+    // ----------------------------------
+    // ESCAPE HTML
+    // ----------------------------------
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+
+        });
+    }
+
+
+    // ----------------------------------
+    // STATUS BADGE
+    // ----------------------------------
+    function statusBadge(status) {
+
+        const badges = {
+
+            check_in:
+                '<span class="badge bg-success">Check In</span>',
+
+            check_out:
+                '<span class="badge bg-primary">Check Out</span>',
+
+            leave:
+                '<span class="badge bg-warning text-dark">Leave</span>'
+        };
+
+        return badges[status] ||
+            `<span class="badge bg-secondary">${escapeHTML(status)}</span>`;
+    }
+
+
+    // ----------------------------------
+    // DAILY STATUS BADGE
+    // ----------------------------------
+    function dailyStatusBadge(status) {
+
+        const badges = {
+
+            "Checked In":
+                '<span class="badge bg-success">Checked In</span>',
+
+            "Checked Out":
+                '<span class="badge bg-primary">Checked Out</span>',
+
+            "On Leave":
+                '<span class="badge bg-warning text-dark">On Leave</span>'
+        };
+
+        return badges[status] ||
+            `<span class="badge bg-secondary">${escapeHTML(status || "No Record")}</span>`;
+    }
+
+
+    // ----------------------------------
+    // RENDER EMPLOYEE TABLE
+    // ----------------------------------
+    function renderEmployees(employees) {
+
+        const table = document.getElementById("employeeTable");
+
+        document.getElementById("employeeTableCount").textContent =
+            employees.length;
+
+        if (!employees.length) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No employee attendance found
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        table.innerHTML = employees.map(item => `
+
+            <tr>
+
+                <td>
+                    <strong>${escapeHTML(item.employee)}</strong>
+
+                    <div class="small text-muted">
+                        ${escapeHTML(item.username)}
+                    </div>
+                </td>
+
+                <td>${escapeHTML(item.user_code)}</td>
+
+                <td>${escapeHTML(item.department)}</td>
+
+                <td>${dailyStatusBadge(item.daily_status)}</td>
+				
+				<td>${dailyStatusBadge(item.punctuality_status)}</td>
+
+                <td class="fw-bold">
+                    ${escapeHTML(item.time)}
+                </td>
+
+                <td>${escapeHTML(item.office)}</td>
+
+            </tr>
+
+        `).join("");
+    }
+
+
+    // ----------------------------------
+    // RENDER ATTENDANCE HISTORY
+    // ----------------------------------
+    function renderAttendance(records) {
+
+        const table = document.getElementById("attendanceTable");
+
+        if (!records.length) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">
+                        No attendance records found
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        table.innerHTML = records.map(item => {
+
+            let gps = "-";
+
+            if (
+                item.latitude !== null &&
+                item.longitude !== null &&
+                item.latitude !== "" &&
+                item.longitude !== ""
+            ) {
+
+                const lat = Number(item.latitude);
+                const lon = Number(item.longitude);
+
+                if (Number.isFinite(lat) && Number.isFinite(lon)) {
+
+                    const mapUrl =
+                        "https://www.google.com/maps?q=" +
+                        encodeURIComponent(lat + "," + lon);
+
+                    gps = `
+                        <a href="${mapUrl}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="text-success text-decoration-none">
+
+                            <i class="bi bi-geo-alt-fill"></i>
+                            Map
+
+                        </a>
+                    `;
+                }
+            }
+
+            return `
+
+                <tr>
+
+                    <td>${escapeHTML(item.date)}</td>
+
+                    <td class="fw-bold">
+                        ${escapeHTML(item.time)}
+                    </td>
+
+                    <td>${escapeHTML(item.employee)}</td>
+
+                    <td>${escapeHTML(item.user_code)}</td>
+
+                    <td>${escapeHTML(item.department)}</td>
+
+                    <td>${statusBadge(item.status)}</td>
+					
+					<td>${statusBadge(item.punctuality_status)}</td>)}</td>
+
+                    <td>${escapeHTML(item.office)}</td>
+
+                    <td>${escapeHTML(item.method)}</td>
+
+                    <td>${gps}</td>
+
+                </tr>
+
+            `;
+
+        }).join("");
+    }
+
+
+    // ----------------------------------
+    // LOAD REPORT
+    // ----------------------------------
+    async function loadReport() {
+
+        if (currentController) {
+            currentController.abort();
+        }
+
+        currentController = new AbortController();
+
+        const params = new URLSearchParams({
+
+            date: dateInput.value,
+            office: officeInput.value,
+            department: departmentInput.value,
+            search: searchInput.value.trim()
+
+        });
+
+        liveStatus.textContent = "Loading...";
+        liveStatus.className = "badge bg-secondary px-3 py-2";
+
+        try {
+
+            const response = await fetch(
+                apiUrl + "?" + params.toString(),
+                {
+                    method: "GET",
+
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+
+                    cache: "no-store",
+
+                    signal: currentController.signal
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("API error: " + response.status);
+            }
+
+            const result = await response.json();
+
+            // Validate API response
+            const summary = result.summary || {};
+
+            const employees = Array.isArray(result.employees)
+                ? result.employees
+                : [];
+
+            const records = Array.isArray(result.records)
+                ? result.records
+                : [];
+
+
+            // Summary Cards
+            document.getElementById("employeeCount").textContent =
+                result.employee_count ?? 0;
+
+            document.getElementById("checkinCount").textContent =
+                summary.total_checkin ?? 0;
+
+            document.getElementById("checkoutCount").textContent =
+                summary.total_checkout ?? 0;
+
+            document.getElementById("leaveCount").textContent =
+                summary.total_leave ?? 0;
+
+
+            // Last Updated
+            document.getElementById("lastUpdated").textContent =
+                result.server_time || "--:--:--";
+
+
+            // Tables
+            renderEmployees(employees);
+
+            renderAttendance(records);
+
+
+            // Live Status
+            const isToday = dateInput.value === "{{ today }}";
+
+            liveStatus.textContent = isToday
+                ? "Live"
+                : "Historical";
+
+            liveStatus.className = isToday
+                ? "badge bg-success px-3 py-2"
+                : "badge bg-secondary px-3 py-2";
+
+
+        } catch (error) {
+
+            if (error.name === "AbortError") {
+                return;
+            }
+
+            liveStatus.textContent = "Connection Error";
+
+            liveStatus.className =
+                "badge bg-danger px-3 py-2";
+
+            console.error("Attendance API Error:", error);
+        }
+    }
+
+
+    // ----------------------------------
+    // FILTER BUTTON
+    // ----------------------------------
+    document.getElementById("filterButton")
+        .addEventListener("click", loadReport);
+
+
+    // ----------------------------------
+    // RESET BUTTON
+    // ----------------------------------
+    document.getElementById("resetButton")
+        .addEventListener("click", function () {
+
+            dateInput.value = "{{ today }}";
+
+            officeInput.value = "";
+
+            departmentInput.value = "";
+
+            searchInput.value = "";
+
+            loadReport();
+        });
+
+
+    // ----------------------------------
+    // SEARCH ENTER
+    // ----------------------------------
+    searchInput.addEventListener("keydown", function (event) {
+
+        if (event.key === "Enter") {
+            loadReport();
+        }
+    });
+
+
+    // ----------------------------------
+    // FILTER CHANGE EVENTS
+    // ----------------------------------
+    dateInput.addEventListener("change", loadReport);
+
+    officeInput.addEventListener("change", loadReport);
+
+    departmentInput.addEventListener("change", loadReport);
+
+
+    // ----------------------------------
+    // INITIAL LOAD
+    // ----------------------------------
+    loadReport();
+
+
+    // ----------------------------------
+    // AUTO REFRESH EVERY 5 SECONDS
+    // TODAY ONLY
+    // ----------------------------------
+    refreshTimer = setInterval(function () {
+
+        if (dateInput.value === "{{ today }}") {
+            loadReport();
+        }
+
+    }, 5000);
+
+});
+</script>
+
+{% endblock %}
+```

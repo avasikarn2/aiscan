@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}User Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    .dashboard-wrapper {
+        min-height: 80vh;
+        background: #f5f8f7;
+        padding: 30px 0 50px;
+    }
+
+    .dashboard-header {
+        background: linear-gradient(135deg, #198754, #35b276);
+        color: white;
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(25, 135, 84, .15);
+    }
+
+    .dashboard-card {
+        border: 0;
+        border-radius: 18px;
+        height: 100%;
+        background: #fff;
+        box-shadow: 0 4px 16px rgba(0,0,0,.05);
+        transition: all .25s ease;
+        overflow: hidden;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,.10);
+    }
+
+    .dashboard-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 27px;
+        margin-bottom: 18px;
+    }
+
+    .icon-checkin {
+        background: #e4f7ec;
+        color: #198754;
+    }
+
+    .icon-checkout {
+        background: #e7efff;
+        color: #0d6efd;
+    }
+
+    .icon-leave {
+        background: #fff3dc;
+        color: #e49a16;
+    }
+
+    .icon-report {
+        background: #f0e9ff;
+        color: #7952b3;
+    }
+
+    .dashboard-card .card-body {
+        padding: 25px;
+    }
+
+    .dashboard-card h5 {
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #263238;
+    }
+
+    .dashboard-card p {
+        color: #718096;
+        font-size: .9rem;
+        min-height: 42px;
+    }
+
+    .dashboard-btn {
+        border-radius: 50px;
+        padding: 9px 20px;
+        font-weight: 600;
+        width: 100%;
+    }
+
+    .dashboard-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    @media (max-width: 576px) {
+        .dashboard-wrapper {
+            padding: 18px 0 30px;
+        }
+
+        .dashboard-header {
+            padding: 22px 18px;
+            border-radius: 15px;
+        }
+
+        .dashboard-header h2 {
+            font-size: 1.4rem;
+        }
+
+        .dashboard-card .card-body {
+            padding: 20px;
+        }
+
+        .dashboard-icon {
+            width: 52px;
+            height: 52px;
+            font-size: 23px;
+        }
+    }
+</style>
+
+<div class="dashboard-wrapper">
+    <div class="container">
+
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="small text-white-50 mb-2">
+                        Work Attendance App / Employee Portal
+                    </div>
+
+                    <h2 class="fw-bold mb-2">
+                        <i class="bi bi-speedometer2 me-2"></i>
+                        User Dashboard
+                    </h2>
+
+                    <p class="mb-0 text-white-50">
+                        ระบบลงทะเบียนเวลาทำงานและตรวจสอบประวัติการปฏิบัติงาน
+                    </p>
+                </div>
+
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <div class="fs-1">
+                        <i class="bi bi-calendar2-check"></i>
+                    </div>
+                    <div class="small text-white-50">
+                        User Portal
+                    </div>
+					<a href="{% url 'main' %}"
+					   class="btn btn-light">
+						<i class="bi bi-arrow-left-circle me-1"></i>
+						กลับหน้าหลัก
+					</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Cards -->
+        <div class="row g-4">
+
+            <!-- Check In -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-checkin">
+                            <img src="{% static 'images/staff_logo.png' %}" alt="Employee Logo">
+                        </div>
+
+                        <h5>Check In</h5>
+                        <p>
+                            ลงทะเบียนเวลาเข้างาน
+                            บันทึกเวลาปฏิบัติงานประจำวัน
+                        </p>
+
+                        <a href="{% url 'checkin' %}"
+                           class="btn btn-success dashboard-btn">
+                            <i class="bi bi-clock me-1"></i>
+                            Check In Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Check Out -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-checkout">
+                            <img src="{% static 'images/staff_logo.png' %}" alt="Employee Logo">
+                        </div>
+
+                        <h5>Check Out</h5>
+                        <p>
+                            ลงทะเบียนเวลาออกงาน
+                            บันทึกเวลาสิ้นสุดการทำงาน
+                        </p>
+
+                        <a href="{% url 'checkout' %}"
+                           class="btn btn-primary dashboard-btn">
+                            <i class="bi bi-clock-history me-1"></i>
+                            Check Out Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leave -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-leave">
+                           <img src="{% static 'images/leave_logo.png' %}" alt="Leave Logo">
+                        </div>
+
+                        <h5>Leave Request</h5>
+                        <p>
+                            แจ้งลาป่วย ลากิจ ลาพักร้อน
+                            และตรวจสอบประวัติการลา
+                        </p>
+
+                        <a href="{% url 'user_leave_request' %}"
+                           class="btn btn-warning text-dark dashboard-btn">
+                            <i class="bi bi-calendar-plus me-1"></i>
+                            Request Leave
+                        </a>
+                    </div>
+                </div>
+            </div>
+			 <!-- Shift Worker -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-leave">
+                            <img src="{% static 'images/employee_logo.png' %}" alt="Employee Logo">
+                        </div>
+
+                        <h5>ตารางเวลา สำหรับพนักงานที่เป็นกะ</h5>
+                        <p>
+                            กำหนดให้ user ที่เป็น shift worker กำหนดวันทำงาน 
+							วันหยุด วันลาเอง และตรวจสอบวันลา
+                        </p>
+
+                        <a href="{% url 'my_work_schedule' %}"
+                           class="btn btn-warning text-dark dashboard-btn">
+                            <i class="bi bi-calendar-plus me-1"></i>
+                             Define working day 
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Attendance Report -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-report">
+                            <img src="{% static 'images/attreport_logo.png' %}" alt="Attandance Report Logo">
+                        </div>
+
+                        <h5>Attendance Report</h5>
+                        <p>
+                            ตรวจสอบประวัติการเข้างาน
+                            ออกงาน และข้อมูลการลงเวลา
+                        </p>
+
+                        <a href="{% url 'user_attendance_report' %}"
+                           class="btn btn-primary dashboard-btn">
+                            <i class="bi bi-bar-chart-line me-1"></i>
+                            View Report
+                        </a>
+                    </div>
+                </div>
+            </div>
+			<!-- Patrol Assignment -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="dashboard-icon icon-report">
+                            <img src="{% static 'images/patrol_m_logo.png' %}" alt="patrol_m">
+                        </div>
+
+                        <h5>Patrol Assignment</h5>
+                        <p>
+                            ตรวจสอบ Assigment 
+                        </p>
+
+                        <a href="{% url 'my_patrol_assignments' %}"
+                           class="btn btn-dark dashboard-btn">
+                            <i class="bi bi-bar-chart-line me-1"></i>
+                            View Assigment
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="dashboard-footer">
+            <div class="text-muted small">
+                <i class="bi bi-shield-check text-success me-1"></i>
+                Work Attendance System
+            </div>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn btn-outline-danger rounded-pill px-4">
+                    <i class="bi bi-box-arrow-right me-1"></i>
+                    Log Out
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+```

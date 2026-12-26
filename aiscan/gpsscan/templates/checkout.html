@@ -1,0 +1,611 @@
+{% extends "base.html" %}
+{% load static %}
+{% load tz %}
+
+{% block title %}Check Out - Work Attendance Application{% endblock %}
+
+{% block content %}
+
+<style>
+    .attendance-page {
+        min-height: calc(100vh - 70px);
+        background: linear-gradient(135deg, #eef5ff, #f7f9fc);
+        padding: 30px 12px;
+    }
+
+    .attendance-container {
+        max-width: 850px;
+        margin: auto;
+    }
+
+    .attendance-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 25px;
+    }
+
+    .attendance-card {
+        background: #fff;
+        border: none;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 10px 35px rgba(0,0,0,.07);
+    }
+
+    .attendance-banner {
+        background: linear-gradient(135deg, #0d6efd, #3d8bfd);
+        color: white;
+        padding: 35px 20px;
+        text-align: center;
+    }
+
+    .gps-icon {
+        width: 90px;
+        height: 90px;
+        margin: 0 auto 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(255,255,255,.18);
+        border: 2px solid rgba(255,255,255,.5);
+        font-size: 42px;
+    }
+
+    .attendance-banner h2 {
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .attendance-banner p {
+        margin: 0;
+        opacity: .9;
+    }
+
+    .attendance-body {
+        padding: 30px;
+    }
+
+    .user-info {
+        background: #f0f5ff;
+        border: 1px solid #dce8ff;
+        border-radius: 14px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .user-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #dce8ff;
+        color: #0d6efd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+        flex-shrink: 0;
+    }
+
+    .user-info small {
+        color: #718096;
+    }
+
+    .user-info strong {
+        display: block;
+        color: #174a8b;
+        overflow-wrap: anywhere;
+    }
+
+    .checkout-btn {
+        width: 100%;
+        padding: 17px;
+        border: none;
+        border-radius: 14px;
+        color: white;
+        background: linear-gradient(135deg, #0d6efd, #3d8bfd);
+        font-size: 1.2rem;
+        font-weight: 700;
+        box-shadow: 0 6px 16px rgba(13,110,253,.22);
+        transition: .2s;
+    }
+
+    .checkout-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 9px 20px rgba(13,110,253,.3);
+    }
+
+    .checkout-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .result-box {
+        display: none;
+        padding: 16px 18px;
+        border-radius: 13px;
+        margin-top: 22px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+    }
+
+    .result-box.success {
+        display: block;
+        background: #e8f7ee;
+        color: #146c43;
+        border: 1px solid #b7e4c7;
+    }
+
+    .result-box.error {
+        display: block;
+        background: #fff0f0;
+        color: #b02a37;
+        border: 1px solid #f1b9bd;
+    }
+
+    .result-box.loading {
+        display: block;
+        background: #eef5ff;
+        color: #084298;
+        border: 1px solid #b6d4fe;
+    }
+
+    .info-note {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 12px;
+        color: #64748b;
+        font-size: .9rem;
+        line-height: 1.7;
+        margin-top: 22px;
+    }
+
+    .attendance-footer {
+        text-align: center;
+        color: #94a3b8;
+        font-size: .85rem;
+        margin-top: 22px;
+    }
+
+    @media (max-width: 576px) {
+        .attendance-page {
+            padding: 15px 8px;
+        }
+
+        .attendance-header {
+            align-items: flex-start;
+        }
+
+        .attendance-header h4 {
+            font-size: 1.05rem;
+        }
+
+        .attendance-banner {
+            padding: 28px 15px;
+        }
+
+        .gps-icon {
+            width: 75px;
+            height: 75px;
+            font-size: 34px;
+        }
+
+        .attendance-banner h2 {
+            font-size: 1.5rem;
+        }
+
+        .attendance-body {
+            padding: 20px 16px;
+        }
+
+        .checkout-btn {
+            font-size: 1.05rem;
+            padding: 16px;
+        }
+    }
+</style>
+
+
+<div class="attendance-page">
+    <div class="attendance-container">
+
+        <!-- HEADER -->
+        <div class="attendance-header">
+            <div>
+                <h4 class="fw-bold text-primary mb-1">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Work Attendance System
+                </h4>
+
+                <small class="text-secondary">
+                    ระบบบันทึกเวลาเข้า-ออกงาน
+                </small>
+            </div>
+
+            <a href="{% url 'dashboard' %}"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left-circle me-1"></i>
+                <span class="d-none d-sm-inline">กลับหน้าหลัก</span>
+                <span class="d-sm-none">กลับ</span>
+            </a>
+        </div>
+
+
+        <!-- MAIN CARD -->
+        <div class="attendance-card">
+
+            <!-- BLUE BANNER -->
+            <div class="attendance-banner">
+                <div class="gps-icon">
+                    <i class="bi bi-geo-alt-fill"></i>
+                </div>
+
+                <h2>Check Out</h2>
+
+                <p>ลงทะเบียนเวลาออกงานด้วย GPS</p>
+            </div>
+
+
+            <div class="attendance-body">
+
+                <!-- USER INFORMATION -->
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+
+                    <div>
+                        <small>Logged in as</small>
+                        <strong>{{ user.username }}</strong>
+                    </div>
+                </div>
+
+
+                <!-- CHECK OUT MESSAGE -->
+                <div class="text-center mb-3">
+                    <h5 class="fw-bold text-dark mb-2">
+                        พร้อมสำหรับการลงเวลาออกงานหรือไม่?
+                    </h5>
+
+                    <p class="text-secondary small">
+                        กรุณาเปิด GPS และอนุญาตให้เข้าถึงตำแหน่ง
+                        ก่อนกดปุ่ม Check Out
+                    </p>
+                </div>
+
+
+                <!-- CHECK OUT BUTTON -->
+                <button type="button"
+                        id="checkOutBtn"
+                        class="checkout-btn"
+                        onclick="checkOut()">
+
+                    <i class="bi bi-box-arrow-right me-2"></i>
+                    CHECK OUT
+                </button>
+
+
+                <!-- RESULT -->
+                <div id="checkOutResult"
+                     class="result-box"
+                     role="status"
+                     aria-live="polite">
+                </div>
+
+
+                <!-- INFORMATION -->
+                <div class="info-note">
+                    <div class="fw-bold text-dark mb-1">
+                        <i class="bi bi-info-circle-fill text-primary me-2"></i>
+                        คำแนะนำการใช้งาน
+                    </div>
+
+                    <ul class="mb-0 ps-3">
+                        <li>เปิด GPS หรือ Location บนอุปกรณ์</li>
+                        <li>อนุญาตให้เว็บไซต์เข้าถึงตำแหน่งของคุณ</li>
+                        <li>ต้องอยู่ภายในรัศมีสำนักงานที่กำหนด</li>
+                        <li>ระบบจะตรวจสอบระยะทางก่อนบันทึกเวลาออกงาน</li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- LOGOUT -->
+        <div class="d-flex justify-content-center mt-4">
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit"
+                        class="btn btn-outline-danger px-4">
+                    <i class="bi bi-box-arrow-right me-2"></i>
+                    Log Out
+                </button>
+            </form>
+        </div>
+
+
+        <div class="attendance-footer">
+            AIScanApp - Attendance Management System
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+
+async function checkOut() {
+
+    const btn = document.getElementById('checkOutBtn');
+    const resultDiv = document.getElementById('checkOutResult');
+
+    // ป้องกันการกดซ้ำระหว่างกำลังประมวลผล
+    if (btn.disabled) return;
+
+    // ==================================
+    // SHOW MESSAGE
+    // ==================================
+
+    function showResult(message, type) {
+
+        resultDiv.className = 'result-box ' + type;
+
+        // ใช้ textContent ป้องกัน HTML injection
+        resultDiv.textContent = message;
+    }
+
+
+    // ==================================
+    // RESET BUTTON
+    // ==================================
+
+    function resetButton() {
+
+        btn.disabled = false;
+
+        btn.innerHTML = `
+            <i class="bi bi-box-arrow-right me-2"></i>
+            CHECK OUT
+        `;
+    }
+
+
+    // ==================================
+    // START CHECK OUT
+    // ==================================
+
+    btn.disabled = true;
+
+    btn.innerHTML = `
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        กำลังตรวจสอบตำแหน่ง...
+    `;
+
+    showResult(
+        'กรุณารอสักครู่ ระบบกำลังตรวจสอบตำแหน่ง GPS ของคุณ',
+        'loading'
+    );
+
+
+    // ==================================
+    // CHECK GPS SUPPORT
+    // ==================================
+
+    if (!navigator.geolocation) {
+
+        showResult(
+            'เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง GPS',
+            'error'
+        );
+
+        resetButton();
+        return;
+    }
+
+
+    // ==================================
+    // GET GPS POSITION
+    // ==================================
+
+    navigator.geolocation.getCurrentPosition(
+
+        async (position) => {
+
+            const data = {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            };
+
+            try {
+
+                // ==================================
+                // SEND REQUEST
+                // ==================================
+
+                const response = await fetch('/checkout_location/', {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+
+                    body: JSON.stringify(data)
+                });
+
+
+                // ==================================
+                // IMPORTANT:
+                // READ JSON BEFORE CHECK HTTP STATUS
+                // ==================================
+
+                let result;
+
+                try {
+
+                    result = await response.json();
+
+                } catch (jsonError) {
+
+                    throw new Error(
+                        'Server ไม่ได้ส่งข้อมูล JSON กลับมา (HTTP ' +
+                        response.status + ')'
+                    );
+                }
+
+
+                console.log('Check-Out Response:', result);
+
+
+                // ==================================
+                // CHECK BUSINESS ERROR
+                // ==================================
+
+                if (
+                    !response.ok ||
+                    result.success === false ||
+                    result.status === 'error'
+                ) {
+
+                    throw new Error(
+                        result.message ||
+                        result.error ||
+                        'ไม่สามารถ Check Out ได้'
+                    );
+                }
+
+
+                // ==================================
+                // CHECK OUT SUCCESS
+                // ==================================
+
+                if (result.status === 'success') {
+
+                    const distance = Number(result.distance_km);
+
+                    showResult(
+                        `Check-Out สำเร็จ! สำนักงาน: ${result.office} (ระยะทาง: ${
+                            Number.isFinite(distance)
+                                ? distance.toFixed(2)
+                                : '-'
+                        } กม.)`,
+                        'success'
+                    );
+
+                    btn.innerHTML = `
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        CHECK OUT SUCCESS
+                    `;
+
+                    // ไม่เปิดให้กดซ้ำหลังบันทึกสำเร็จ
+                    return;
+                }
+
+
+                // ==================================
+                // OUT OF RANGE
+                // ==================================
+
+                else if (result.status === 'fail') {
+
+                    const nearestDistance =
+                        Number(result.nearest_distance_km);
+
+                    const distanceText =
+                        Number.isFinite(nearestDistance)
+                            ? nearestDistance.toFixed(2) + ' กม.'
+                            : 'ไม่สามารถคำนวณได้';
+
+                    showResult(
+                        `Check-Out ไม่สำเร็จ: ${
+                            result.reason || 'ไม่สามารถลงเวลาได้'
+                        } | สำนักงานที่ใกล้ที่สุด: ${
+                            result.nearest_office || '-'
+                        } | ระยะทาง: ${distanceText}`,
+                        'error'
+                    );
+
+                    resetButton();
+                    return;
+                }
+
+
+                // ==================================
+                // UNKNOWN RESPONSE
+                // ==================================
+
+                showResult(
+                    result.message ||
+                    result.error ||
+                    'ไม่สามารถระบุสถานะการ Check Out ได้',
+                    'error'
+                );
+
+                resetButton();
+
+            } catch (error) {
+
+                console.error('Check-Out Error:', error);
+
+                // แสดงข้อความจาก Django โดยตรง
+                showResult(
+                    error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่',
+                    'error'
+                );
+
+                resetButton();
+            }
+        },
+
+
+        // ==================================
+        // GPS ERROR
+        // ==================================
+
+        (error) => {
+
+            console.error('GPS Error:', error);
+
+            let message = 'ไม่สามารถอ่านตำแหน่ง GPS ได้';
+
+            if (error.code === error.PERMISSION_DENIED) {
+
+                message = 'กรุณาอนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง GPS';
+
+            } else if (error.code === error.POSITION_UNAVAILABLE) {
+
+                message = 'ไม่สามารถระบุตำแหน่งได้ กรุณาตรวจสอบ GPS';
+
+            } else if (error.code === error.TIMEOUT) {
+
+                message = 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่';
+            }
+
+            showResult(message, 'error');
+
+            resetButton();
+        },
+
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
+
+    );
+
+}
+
+</script>
+
+{% endblock %}

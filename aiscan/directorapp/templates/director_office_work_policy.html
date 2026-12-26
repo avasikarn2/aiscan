@@ -1,0 +1,287 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Manage Office Work Policy{% endblock %}
+
+{% block content %}
+
+<style>
+.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+}
+.policy-container {
+    max-width: 1150px;
+    margin: auto;
+}
+
+.policy-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    transition: box-shadow .2s ease;
+}
+
+.policy-card:hover {
+    box-shadow: 0 4px 14px rgba(0,0,0,.06);
+}
+
+.policy-time {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.policy-status {
+    font-size: .8rem;
+}
+
+@media (max-width: 576px) {
+    .policy-container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .policy-card .card-body {
+        padding: 15px;
+    }
+}
+
+	
+</style>
+
+<div class="container py-4 policy-container">
+	<div class="page-header mb-4">
+		<div class="d-flex flex-wrap justify-content-between
+					align-items-center gap-2 mb-4">
+
+			<div>
+				<h3 class="fw-bold mb-1">
+					<i class="bi bi-clock-history text-success"></i>
+					Manage Office Work Policy
+				</h3>
+
+				<p class="text-muted mb-0">
+					กำหนดเวลาเข้างานและเลิกงานตาม Department
+				</p>
+			</div>
+			<div>
+				<a href="{% url 'director_main' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to Director Main Mnagement
+				</a>
+			</div>
+			<span class="badge bg-success fs-6">
+				Director
+			</span>
+
+		</div>
+	</div>
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+
+        <strong>วิธีใช้งาน:</strong>
+        กำหนดเวลาเริ่มงาน เวลาเลิกงาน และ Grace Period
+        แยกตาม Department ระบบจะนำ Policy ไปใช้ตรวจสอบ Absent
+        ของ Office Staff เท่านั้น
+    </div>
+
+    <div class="row g-3">
+
+        {% for row in department_rows %}
+
+            <div class="col-12 col-lg-6">
+
+                <div class="card policy-card h-100">
+
+                    <div class="card-header bg-white
+                                d-flex justify-content-between
+                                align-items-center py-3">
+
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                {{ row.department.name }}
+                            </h5>
+
+                            <small class="text-muted">
+                                Department Work Policy
+                            </small>
+                        </div>
+
+                        {% if row.is_configured %}
+                            {% if row.is_active %}
+                                <span class="badge bg-success policy-status">
+                                    Active
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary policy-status">
+                                    Inactive
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-warning text-dark policy-status">
+                                Not Configured
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <form method="POST">
+                            {% csrf_token %}
+
+                            <input type="hidden"
+                                   name="department_id"
+                                   value="{{ row.department.id }}">
+
+                            <div class="row g-3">
+
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-sunrise text-success"></i>
+                                        Work Start
+                                    </label>
+
+                                    <input type="time"
+                                           name="start_time"
+                                           class="form-control policy-time"
+                                           value="{{ row.start_time }}"
+                                           required>
+                                </div>
+
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-sunset text-danger"></i>
+                                        Work End
+                                    </label>
+
+                                    <input type="time"
+                                           name="end_time"
+                                           class="form-control policy-time"
+                                           value="{{ row.end_time }}"
+                                           required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">
+                                        Grace Period
+                                    </label>
+
+                                    <div class="input-group">
+                                        <input type="number"
+                                               name="grace_period_minutes"
+                                               class="form-control"
+                                               min="0"
+                                               max="1440"
+                                               value="{{ row.grace_period }}"
+                                               required>
+
+                                        <span class="input-group-text">
+                                            Minutes
+                                        </span>
+                                    </div>
+
+                                    <small class="text-muted">
+                                        ตัวอย่าง: เลิกงาน 17:30
+                                        + ผ่อนผัน 15 นาที
+                                        = ตรวจ Absent เวลา 17:45
+                                    </small>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               role="switch"
+                                               name="is_active"
+                                               id="active_{{ row.department.id }}"
+                                               {% if row.is_active %}checked{% endif %}>
+
+                                        <label class="form-check-label fw-semibold"
+                                               for="active_{{ row.department.id }}">
+                                            Enable Work Policy
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between
+                                        align-items-center gap-2">
+
+                                <small class="text-muted">
+                                    {% if row.policy %}
+                                        Updated:
+                                        {{ row.policy.updated_at|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        Default values
+                                    {% endif %}
+                                </small>
+
+                                <button type="submit"
+                                        class="btn btn-success">
+
+                                    <i class="bi bi-save"></i>
+                                    Save Policy
+
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="col-12">
+                <div class="alert alert-warning">
+                    ยังไม่มี Department ที่เปิดใช้งาน
+                    กรุณาเพิ่ม Department ก่อน
+                </div>
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="card mt-4 border-0 bg-light">
+        <div class="card-body">
+
+            <h6 class="fw-bold">
+                <i class="bi bi-info-circle text-primary"></i>
+                Absent Checker Rules
+            </h6>
+
+            <ul class="mb-0 small text-muted">
+                <li>
+                    ใช้ Policy ของ Department สำหรับ Office Staff
+                </li>
+                <li>
+                    ตรวจ Absent หลัง Work End + Grace Period
+                </li>
+                <li>
+                    หากมี Check In หรือ Leave จะไม่สร้าง Absent
+                </li>
+                <li>
+                    Policy ที่ Inactive จะไม่ถูกใช้ตรวจ Absent
+                </li>
+                <li>
+                    Shift Worker ใช้เวลาจาก My Work Schedule
+                </li>
+            </ul>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

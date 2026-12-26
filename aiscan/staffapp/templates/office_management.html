@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}จัดการสำนักงาน{% endblock %}
+
+{% block content %}
+<style>
+	.page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+</style>	
+<div class="container-fluid py-4">
+	<div class="page-header mb-4">
+		<!-- Header -->
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+			<div>
+				<h3 class="fw-bold mb-2">
+					<i class="bi bi-diagram-3-fill me-2"></i>
+					OffficeCheckIn Management
+				</h3>
+
+				<p class="mb-0 opacity-75">
+					เพิ่ม แก้ไข และกำหนดรัศมีของสำนักงาน
+				</p>
+			</div>
+			<div>
+				<a href="{% url 'staff_dashboard' %}"
+				   class="btn btn-light">
+					<i class="bi bi-arrow-left me-1"></i>
+					Back to Staff Dashboard
+				</a>
+			</div>
+		</div>
+	</div>
+    <div class="row g-4">
+
+        <!-- Office List -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-list-ul text-success me-2"></i>
+                        รายการสำนักงาน
+                        <span class="badge bg-success-subtle text-success ms-2">
+                            {{ offices|length }}
+                        </span>
+                    </h5>
+                </div>
+
+                <div class="card-body p-3">
+                    {% for item in offices %}
+                        <a href="?officeid={{ item.id }}" class="text-decoration-none">
+                            <div class="d-flex align-items-center p-3 mb-2 rounded-3
+                                {% if office.id == item.id %}
+                                    bg-success-subtle border border-success
+                                {% else %}
+                                    bg-light border border-light
+                                {% endif %}">
+
+                                <div class="rounded-circle bg-white text-success d-flex
+                                            align-items-center justify-content-center me-3"
+                                     style="width:45px;height:45px;min-width:45px;">
+                                    <i class="bi bi-building fs-5"></i>
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-dark">{{ item.name }}</div>
+                                    <small class="text-muted">
+                                        <i class="bi bi-geo-alt me-1"></i>
+                                        {{ item.location.name }}
+                                    </small>
+                                    <div>
+                                        <small class="text-success">
+                                            <i class="bi bi-broadcast me-1"></i>
+                                            Radius {{ item.radius_km }} km
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <i class="bi bi-chevron-right text-muted"></i>
+                            </div>
+                        </a>
+                    {% empty %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-building display-4"></i>
+                            <p class="mt-3">ยังไม่มีข้อมูลสำนักงาน</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Office Form -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold mb-1">
+                        {% if office %}
+                            <i class="bi bi-pencil-square text-primary me-2"></i>
+                            แก้ไขสำนักงาน
+                        {% else %}
+                            <i class="bi bi-plus-circle-fill text-success me-2"></i>
+                            เพิ่มสำนักงานใหม่
+                        {% endif %}
+                    </h5>
+                    <small class="text-muted">กรอกข้อมูลสำนักงานและกำหนดพื้นที่อนุญาต</small>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                ชื่อสำนักงาน <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="name"
+                                   class="form-control form-control-lg"
+                                   placeholder="เช่น สำนักงานใหญ่, โรงงานเชียงใหม่"
+                                   value="{{ office.name|default:'' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Location <span class="text-danger">*</span>
+                            </label>
+                            <select name="location" class="form-select form-select-lg" required>
+                                <option value="">-- เลือก Location --</option>
+                                {% for loc in locations %}
+                                    <option value="{{ loc.id }}"
+                                        {% if office and office.location_id == loc.id %}selected{% endif %}>
+                                        {{ loc.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                รัศมีอนุญาต (กิโลเมตร)
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <input type="number" name="radius_km"
+                                       class="form-control"
+                                       step="0.1" min="0.1"
+                                       value="{{ office.radius_km|default:'3' }}" required>
+                                <span class="input-group-text">KM</span>
+                            </div>
+                            <small class="text-muted">
+                                ใช้กำหนดระยะห่างสูงสุดที่อนุญาตให้เช็กอินในสำนักงานนี้
+                            </small>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+                            <div>
+                                {% if office %}
+                                    <form></form>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                {% if office %}
+                                    <a href="{% url 'office_view' %}"
+                                       class="btn btn-light rounded-pill px-4">
+                                        ยกเลิก
+                                    </a>
+                                {% endif %}
+
+                                <button type="submit" class="btn btn-success rounded-pill px-4">
+                                    <i class="bi bi-save me-1"></i> บันทึกข้อมูล
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    {% if office %}
+                        <form method="post"
+                              action="{% url 'delete_office' office.id %}"
+                              onsubmit="return confirm('ยืนยันการลบสำนักงานนี้หรือไม่?');"
+                              class="mt-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger rounded-pill px-4">
+                                <i class="bi bi-trash me-1"></i> ลบสำนักงาน
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="alert alert-info border-0 rounded-4 mt-4">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                <strong>หมายเหตุ:</strong>
+                รัศมีสำนักงานใช้สำหรับตรวจสอบระยะทาง GPS ในขั้นตอนการเช็กอิน
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+```

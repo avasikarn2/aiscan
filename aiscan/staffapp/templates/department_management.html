@@ -1,0 +1,535 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Department Management{% endblock %}
+
+{% block content %}
+
+<style>
+    :root {
+        --dept-green: #35b276;
+        --dept-dark: #218c5b;
+        --dept-bg: #f5f8f6;
+    }
+
+    body {
+        background: var(--dept-bg);
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #35b276, #218c5b);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+    }
+
+    .stat-card {
+        border: none;
+        border-radius: 13px;
+        box-shadow: 0 3px 15px rgba(0,0,0,.05);
+        height: 100%;
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .dept-card {
+        border: none;
+        border-radius: 13px;
+        box-shadow: 0 3px 15px rgba(0,0,0,.05);
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 42px;
+        border-radius: 8px;
+    }
+
+    .btn {
+        border-radius: 8px;
+    }
+
+    .table thead th {
+        background: #f1f7f3;
+        color: #49574e;
+        font-size: 13px;
+        white-space: nowrap;
+        padding: 14px;
+    }
+
+    .table tbody td {
+        padding: 13px;
+        vertical-align: middle;
+    }
+
+    .department-name {
+        font-weight: 600;
+        color: #34483b;
+    }
+
+    .status-badge {
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    @media(max-width: 576px) {
+        .page-header {
+            padding: 20px;
+        }
+
+        .page-header h3 {
+            font-size: 21px;
+        }
+    }
+</style>
+
+<div class="container-fluid py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header mb-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div>
+                <h3 class="fw-bold mb-2">
+                    <i class="bi bi-diagram-3-fill me-2"></i>
+                    Department Management
+                </h3>
+
+                <p class="mb-0 opacity-75">
+                    Manage organizational departments and employee assignments.
+                </p>
+            </div>
+
+            <div>
+                <a href="{% url 'staff_dashboard' %}"
+                   class="btn btn-light">
+
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Staff Dashboard
+
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-4">
+
+            <div class="card stat-card">
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="stat-icon bg-primary-subtle text-primary">
+                            <i class="bi bi-diagram-3"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-muted small">
+                                Total Departments
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                {{ total_departments }}
+                            </h3>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg-4">
+
+            <div class="card stat-card">
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="stat-icon bg-success-subtle text-success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-muted small">
+                                Active
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                {{ active_departments }}
+                            </h3>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg-4">
+
+            <div class="card stat-card">
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="stat-icon bg-danger-subtle text-danger">
+                            <i class="bi bi-pause-circle"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-muted small">
+                                Inactive
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                {{ inactive_departments }}
+                            </h3>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <!-- ADD DEPARTMENT -->
+        <div class="col-12 col-lg-4">
+
+            <div class="card dept-card">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-plus-circle-fill text-success me-2"></i>
+                        Add New Department
+                    </h5>
+
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="action"
+                               value="add">
+
+                        <div class="mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Department Name
+                            </label>
+
+                            <input type="text"
+                                   name="name"
+                                   class="form-control"
+                                   placeholder="Enter department name"
+                                   maxlength="100"
+                                   required>
+
+                        </div>
+
+                        <div class="alert alert-light border small">
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            New departments will be active automatically.
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-success w-100">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Add Department
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <!-- INFORMATION -->
+            <div class="card dept-card mt-4">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>
+                        Management Information
+                    </h6>
+
+                    <ul class="text-muted small mb-0 ps-3">
+
+                        <li class="mb-2">
+                            You can edit department names at any time.
+                        </li>
+
+                        <li class="mb-2">
+                            Inactive departments cannot be selected during new registration.
+                        </li>
+
+                        <li>
+                            Existing employee records will be preserved when a department is deactivated.
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- DEPARTMENT LIST -->
+        <div class="col-12 col-lg-8">
+
+            <div class="card dept-card">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-list-ul me-2 text-success"></i>
+                            Department List
+                        </h5>
+
+                        <span class="badge bg-success-subtle text-success">
+                            {{ departments|length }} Records
+                        </span>
+
+                    </div>
+
+                    <!-- SEARCH AND FILTER -->
+                    <form method="GET" class="row g-2 mb-4">
+
+                        <div class="col-12 col-md-6">
+
+                            <input type="search"
+                                   name="q"
+                                   class="form-control"
+                                   placeholder="Search department..."
+                                   value="{{ keyword }}">
+
+                        </div>
+
+                        <div class="col-8 col-md-4">
+
+                            <select name="status"
+                                    class="form-select">
+
+                                <option value="">All Status</option>
+
+                                <option value="active"
+                                    {% if selected_status == 'active' %}selected{% endif %}>
+                                    Active
+                                </option>
+
+                                <option value="inactive"
+                                    {% if selected_status == 'inactive' %}selected{% endif %}>
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-4 col-md-2">
+
+                            <button type="submit"
+                                    class="btn btn-outline-success w-100">
+
+                                <i class="bi bi-search"></i>
+                                Search
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    <!-- DESKTOP TABLE -->
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th width="55">#</th>
+                                    <th>Department Name</th>
+                                    <th class="text-center">Employees</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for dept in departments %}
+
+                                    <tr>
+
+                                        <td class="text-muted">
+                                            {{ forloop.counter }}
+                                        </td>
+
+                                        <td>
+
+                                            <form method="POST"
+                                                  id="editForm{{ dept.id }}">
+
+                                                {% csrf_token %}
+
+                                                <input type="hidden"
+                                                       name="action"
+                                                       value="edit">
+
+                                                <input type="hidden"
+                                                       name="department_id"
+                                                       value="{{ dept.id }}">
+
+                                                <input type="text"
+                                                       name="name"
+                                                       class="form-control form-control-sm"
+                                                       value="{{ dept.name }}"
+                                                       maxlength="100"
+                                                       required>
+
+                                            </form>
+
+                                        </td>
+
+                                        <td class="text-center">
+
+                                            <span class="badge bg-primary-subtle text-primary">
+                                                {{ dept.employee_count }}
+                                            </span>
+
+                                        </td>
+
+                                        <td class="text-center">
+
+                                            {% if dept.is_active %}
+
+                                                <span class="badge bg-success-subtle text-success status-badge">
+                                                    Active
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="badge bg-secondary-subtle text-secondary status-badge">
+                                                    Inactive
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        <td class="text-center">
+
+                                            <div class="d-flex justify-content-center gap-1">
+
+                                                <button type="submit"
+                                                        form="editForm{{ dept.id }}"
+                                                        class="btn btn-sm btn-outline-primary"
+                                                        title="Save changes">
+
+                                                    <i class="bi bi-pencil-square"></i>
+
+                                                </button>
+
+                                                <form method="POST"
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Confirm changing department status?');">
+
+                                                    {% csrf_token %}
+
+                                                    <input type="hidden"
+                                                           name="action"
+                                                           value="toggle">
+
+                                                    <input type="hidden"
+                                                           name="department_id"
+                                                           value="{{ dept.id }}">
+
+                                                    {% if dept.is_active %}
+
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                title="Deactivate">
+
+                                                            <i class="bi bi-pause-circle"></i>
+
+                                                        </button>
+
+                                                    {% else %}
+
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-success"
+                                                                title="Activate">
+
+                                                            <i class="bi bi-play-circle"></i>
+
+                                                        </button>
+
+                                                    {% endif %}
+
+                                                </form>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                {% empty %}
+
+                                    <tr>
+                                        <td colspan="5"
+                                            class="text-center py-5 text-muted">
+
+                                            <i class="bi bi-folder-x fs-1 d-block mb-2"></i>
+
+                                            No departments found.
+
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,54 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4 text-center">
+
+    <div class="card shadow-sm mx-auto" style="max-width:450px;">
+        <div class="card-body p-4">
+
+            <h4>{{ point.name }}</h4>
+            <h6 class="text-muted">{{ point.code }}</h6>
+
+            <img
+                src="data:image/png;base64,{{ qr_base64 }}"
+                class="img-fluid my-3"
+                style="max-width:280px;"
+                alt="Patrol Point QR Code"
+            >
+
+            <p>
+                <strong>{{ point.get_point_type_display }}</strong>
+            </p>
+
+            <p class="small text-muted">
+                {{ point.address|default:"" }}
+            </p>
+
+            <button onclick="window.print()"
+                    class="btn btn-success">
+                Print QR Code
+            </button>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+@media print {
+    nav, header, footer, .btn {
+        display: none !important;
+    }
+
+    .container {
+        padding: 0 !important;
+    }
+
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}
