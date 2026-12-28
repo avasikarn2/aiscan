@@ -13,12 +13,10 @@ class PatrolPointForm(forms.ModelForm):
 
     class Meta:
         model = PatrolPoint
-        exclude = ['created_by', 'created_at', 'updated_at']
+        exclude = ['code', 'created_by', 'created_at', 'updated_at']
 
         widgets = {
-            'code': forms.TextInput(attrs={
-                'class': 'form-control',
-            }),
+           
             'name': forms.TextInput(attrs={
                 'class': 'form-control',
             }),
@@ -52,6 +50,9 @@ class PatrolPointForm(forms.ModelForm):
             'contact_phone': forms.TextInput(attrs={
                 'class': 'form-control',
             }),
+             'telegram_chat_id': forms.TextInput(attrs={
+                'class': 'form-control',
+            }),
             'note': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
@@ -68,12 +69,10 @@ class PatrolAssignmentForm(forms.ModelForm):
 
     class Meta:
         model = PatrolAssignment
-        exclude = ['created_by', 'created_at', 'updated_at']
+        exclude = ['assignment_code', 'created_by', 'created_at', 'updated_at']
 
         widgets = {
-            'assignment_code': forms.TextInput(attrs={
-                'class': 'form-control',
-            }),
+            
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
             }),

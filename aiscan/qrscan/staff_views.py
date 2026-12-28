@@ -6,6 +6,11 @@ import qrcode
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
+
+from django.db import transaction
+from django.utils import timezone
+from django.contrib import messages
+from django.shortcuts import render, redirect
 from functools import wraps
 
 from django.contrib import messages
@@ -54,6 +59,23 @@ def staff_patrol_qr_print(request, pk):
         pk=pk
     )
 
+    # =====================================
+    # Activate QR Code
+    # =====================================
+    if not point.qr_is_active:
+
+        point.qr_is_active = True
+
+        point.save(
+            update_fields=[
+                'qr_is_active',
+                'updated_at'
+            ]
+        )
+
+    # =====================================
+    # Generate QR URL
+    # =====================================
     scan_url = request.build_absolute_uri(
         reverse(
             'patrol_scan_qr',
@@ -61,6 +83,9 @@ def staff_patrol_qr_print(request, pk):
         )
     )
 
+    # =====================================
+    # Generate QR Code Image
+    # =====================================
     qr = qrcode.QRCode(
         version=None,
         error_correction=qrcode.constants.ERROR_CORRECT_H,
@@ -77,7 +102,11 @@ def staff_patrol_qr_print(request, pk):
     )
 
     buffer = BytesIO()
-    image.save(buffer, format='PNG')
+
+    image.save(
+        buffer,
+        format='PNG'
+    )
 
     qr_base64 = base64.b64encode(
         buffer.getvalue()
@@ -127,20 +156,50 @@ def staff_patrol_points(request):
     return render(request, 'staff_patrol_points.html', {'points': points})
 
 
+
 @staff_required
 def staff_patrol_point_create(request):
 
     if request.method == 'POST':
+
         form = PatrolPointForm(request.POST)
 
         if form.is_valid():
-            point = form.save(commit=False)
-            point.created_by = request.user
-            point.save()
+
+            with transaction.atomic():
+
+                today = timezone.localdate()
+
+                prefix = f"PC-{today.strftime('%Y%m%d')}"
+
+                last_point = (
+                    PatrolPoint.objects
+                    .filter(code__startswith=f"{prefix}-")
+                    .order_by('-code')
+                    .first()
+                )
+
+                if last_point:
+                    last_number = int(
+                        last_point.code.split('-')[-1]
+                    )
+                    next_number = last_number + 1
+                else:
+                    next_number = 1
+
+                point = form.save(commit=False)
+
+                point.code = f"{prefix}-{next_number:04d}"
+                point.created_by = request.user
+
+                # เปิดใช้งาน QR Code อัตโนมัติ
+                point.qr_is_active = True
+                
+                point.save()
 
             messages.success(
                 request,
-                'Patrol Point created successfully.'
+                'เพิ่มจุดตรวจเรียบร้อยแล้ว'
             )
 
             return redirect('staff_patrol_points')
@@ -149,11 +208,13 @@ def staff_patrol_point_create(request):
         form = PatrolPointForm()
 
     return render(
-        request, 'patrol_point_form.html',
-        {'form': form, 'title': 'Add Patrol Point'}
+        request,
+        'patrol_point_form.html',
+        {
+            'form': form,
+            'title': 'เพิ่มจุดตรวจ',
+        }
     )
-
-
 @staff_required
 def staff_patrol_point_edit(request, pk):
 
@@ -182,15 +243,24 @@ def staff_patrol_point_edit(request, pk):
             'point': point,
         }
     )
-
 @staff_required
 @require_POST
 def staff_patrol_point_toggle(request, pk):
 
-    point = get_object_or_404(PatrolPoint, pk=pk)
+    point = get_object_or_404(
+        PatrolPoint,
+        pk=pk
+    )
 
     point.is_active = not point.is_active
-    point.save(update_fields=['is_active', 'updated_at'])
+
+    point.qr_is_active = point.is_active
+
+    point.save(update_fields=[
+        'is_active',
+        'qr_is_active',
+        'updated_at'
+    ])
 
     messages.success(
         request,
@@ -198,7 +268,7 @@ def staff_patrol_point_toggle(request, pk):
     )
 
     return redirect('staff_patrol_points')
-
+    
 @staff_required
 # =====================================
 # PATROL ASSIGNMENT CALENDAR
@@ -259,46 +329,105 @@ def staff_patrol_assignment_create(request):
 
             with transaction.atomic():
 
+                # =====================================
+                # สร้างเลขที่ใบงานอัตโนมัติ
+                # PAT-YYYYMMDD-0001
+                # =====================================
+
+                today = timezone.localdate()
+
+                prefix = f"PAT-{today.strftime('%Y%m%d')}"
+
+                last_assignment = (
+                    PatrolAssignment.objects
+                    .filter(
+                        assignment_code__startswith=f"{prefix}-"
+                    )
+                    .order_by('-assignment_code')
+                    .first()
+                )
+
+                if last_assignment:
+
+                    last_number = int(
+                        last_assignment.assignment_code.split('-')[-1]
+                    )
+
+                    next_code = last_number + 1
+
+                else:
+                    next_code = 1
+
+                # =====================================
+                # SAVE ASSIGNMENT
+                # =====================================
+
                 assignment = form.save(commit=False)
+
+                assignment.assignment_code = (
+                    f"{prefix}-{next_code:04d}"
+                )
+
                 assignment.created_by = request.user
+
                 assignment.save()
 
                 form.save_m2m()
 
+                # =====================================
+                # SAVE PATROL POINTS
+                # =====================================
+
                 formset.instance = assignment
+
                 formset.save()
-                
+
                 # =====================================
                 # TELEGRAM NOTIFICATION
                 # =====================================
+
                 transaction.on_commit(
                     lambda: notify_patrol_assignment(assignment)
                 )
 
             # =====================================
             # AJAX RESPONSE
-            # =====================================   
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            # =====================================
+
+            if request.headers.get(
+                'x-requested-with'
+            ) == 'XMLHttpRequest':
+
                 return JsonResponse({
                     'success': True,
-                    'message': 'Patrol Assignment created successfully.',
+                    'message': (
+                        'Patrol Assignment created successfully.'
+                    ),
+                    'assignment_code': assignment.assignment_code,
                 })
+
             # =====================================
             # NORMAL RESPONSE
             # =====================================
+
             messages.success(
                 request,
-                'Patrol Assignment created successfully.'
+                (
+                    f'Patrol Assignment '
+                    f'{assignment.assignment_code} '
+                    f'created successfully.'
+                )
             )
 
             return redirect('staff_patrol_assignments')
-            
+
         # =====================================
         # AJAX FORM VALIDATION ERROR
         # =====================================
 
-        # ส่งฟอร์มที่มี Error กลับไปแสดงใน Modal
-        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        if request.headers.get(
+            'x-requested-with'
+        ) == 'XMLHttpRequest':
 
             html = render_to_string(
                 'staff_assignment_form.html',
@@ -331,10 +460,14 @@ def staff_patrol_assignment_create(request):
         formset = PatrolAssignmentPointFormSet(
             instance=assignment
         )
+
     # =====================================
     # AJAX GET FORM
     # =====================================
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+
+    if request.headers.get(
+        'x-requested-with'
+    ) == 'XMLHttpRequest':
 
         html = render_to_string(
             'staff_assignment_form.html',
@@ -350,9 +483,11 @@ def staff_patrol_assignment_create(request):
             'success': True,
             'html': html,
         })
+
     # =====================================
     # NORMAL GET FORM
     # =====================================
+
     return render(
         request,
         'staff_assignment_form.html',
@@ -391,23 +526,71 @@ def staff_patrol_assignment_edit(request, pk):
 
             with transaction.atomic():
 
-                form.save()
+                # =====================================
+                # UPDATE ASSIGNMENT
+                # =====================================
+
+                updated_assignment = form.save(
+                    commit=False
+                )
+
+                # คงเลขที่ใบงานเดิม
+                updated_assignment.assignment_code = (
+                    assignment.assignment_code
+                )
+
+                updated_assignment.save()
+
+                form.save_m2m()
+
+                # =====================================
+                # UPDATE PATROL POINTS
+                # =====================================
+
+                formset.instance = updated_assignment
+
                 formset.save()
 
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            # =====================================
+            # AJAX RESPONSE
+            # =====================================
+
+            if request.headers.get(
+                'x-requested-with'
+            ) == 'XMLHttpRequest':
+
                 return JsonResponse({
                     'success': True,
-                    'message': 'Patrol Assignment updated successfully.',
+                    'message': (
+                        'Patrol Assignment updated successfully.'
+                    ),
+                    'assignment_code': assignment.assignment_code,
                 })
+
+            # =====================================
+            # NORMAL RESPONSE
+            # =====================================
 
             messages.success(
                 request,
-                'Patrol Assignment updated successfully.'
+                (
+                    f'Patrol Assignment '
+                    f'{assignment.assignment_code} '
+                    f'updated successfully.'
+                )
             )
 
-            return redirect('staff_patrol_assignments')
+            return redirect(
+                'staff_patrol_assignments'
+            )
 
-        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        # =====================================
+        # AJAX VALIDATION ERROR
+        # =====================================
+
+        if request.headers.get(
+            'x-requested-with'
+        ) == 'XMLHttpRequest':
 
             html = render_to_string(
                 'staff_assignment_form.html',
@@ -435,7 +618,13 @@ def staff_patrol_assignment_edit(request, pk):
             instance=assignment
         )
 
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+    # =====================================
+    # AJAX GET FORM
+    # =====================================
+
+    if request.headers.get(
+        'x-requested-with'
+    ) == 'XMLHttpRequest':
 
         html = render_to_string(
             'staff_assignment_form.html',
@@ -452,6 +641,10 @@ def staff_patrol_assignment_edit(request, pk):
             'success': True,
             'html': html,
         })
+
+    # =====================================
+    # NORMAL GET FORM
+    # =====================================
 
     return render(
         request,

@@ -4,19 +4,24 @@
       id="patrolAssignmentForm">
 
     {% csrf_token %}
-
+	
     <div class="mb-3">
+		
+		<label class="form-label">
+			Assignment Code
+		</label>
 
-        <h5 class="fw-bold">
-            {{ title }}
-        </h5>
-
-        {% if assignment %}
-            <div class="text-muted small">
-                Assignment Code: {{ assignment.assignment_code }}
-            </div>
-        {% endif %}
-
+		{% if assignment and assignment.assignment_code %}
+			<input type="text"
+				   class="form-control"
+				   value="{{ assignment.assignment_code }}"
+				   readonly>
+		{% else %}
+			<input type="text"
+				   class="form-control"
+				   value="ระบบจะสร้างรหัสใบงานอัตโนมัติ"
+				   readonly>
+		{% endif %}
     </div>
 
     {{ form.non_field_errors }}

@@ -126,6 +126,12 @@ class PatrolPoint(models.Model):
         blank=True,
         null=True
     )
+    telegram_chat_id = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True
+    )
 
     is_active = models.BooleanField(default=True)
 

@@ -81,12 +81,14 @@ class PatrolPointAdmin(admin.ModelAdmin):
         'longitude',
         'radius_meters',
         'is_active',
+        'qr_is_active',
     )
 
     list_filter = (
         'point_type',
         'province',
         'is_active',
+        'qr_is_active',
     )
 
     search_fields = (
@@ -99,6 +101,7 @@ class PatrolPointAdmin(admin.ModelAdmin):
 
     list_editable = (
         'is_active',
+        'qr_is_active',
         'radius_meters',
     )
 

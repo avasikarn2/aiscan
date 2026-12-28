@@ -35,7 +35,6 @@ from gpsscan.utils import haversine  # import ที่เราเขียน
 from django.db.models import Count, Q
 
 from django.db import transaction
-
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required

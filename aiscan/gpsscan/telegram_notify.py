@@ -116,7 +116,8 @@ def notify_checkin_attendance(attendance):
 
 def notify_patrol_checkin(record):
     """
-    แจ้ง Main Staff เมื่อเจ้าหน้าที่ Check In Patrol Point สำเร็จ
+    แจ้ง Main Staff และเจ้าของ Patrol Point
+    เมื่อ Officer Check In Patrol Point สำเร็จ
     """
 
     try:
@@ -151,6 +152,7 @@ def notify_patrol_checkin(record):
             f"📋 Assignment: {assignment.title}\n"
             f"🔖 Assignment Code: {assignment.assignment_code}\n"
             f"📍 Patrol Point: {point.name}\n"
+            f"🔢 Point Code: {point.code}\n"
             f"📅 Date: {scanned_at.strftime('%d/%m/%Y')}\n"
             f"🕒 Time: {scanned_at.strftime('%H:%M:%S')}\n"
             f"📏 Distance: {record.distance_meters} meters\n"
@@ -160,10 +162,70 @@ def notify_patrol_checkin(record):
             "━━━━━━━━━━━━━━━━━━"
         )
 
-        return telegram_notify(message)
+        # ==========================================
+        # 1. แจ้ง Main Staff (ระบบเดิม)
+        # ==========================================
+        main_staff_result = None
+
+        try:
+            main_staff_result = telegram_notify(message)
+
+        except Exception as e:
+            print(
+                f"Main Staff Patrol Telegram error: {e}"
+            )
+
+        # ==========================================
+        # 2. แจ้งเจ้าของ Patrol Point
+        # ==========================================
+        point_owner_result = None
+
+        point_chat_id = (
+            point.telegram_chat_id.strip()
+            if point.telegram_chat_id
+            else ""
+        )
+
+        if point_chat_id:
+
+            try:
+                owner_message = (
+                    "🔔 PATROL เจ้าหน้าที่มาตรวจตู้แดงแล้ว\n"
+                    "━━━━━━━━━━━━━━━━━━\n"
+                    f"📍 Your Patrol Point: {point.name}\n"
+                    f"🔢 Point Code: {point.code}\n\n"
+                    f"{message}"
+                )
+
+                point_owner_result = telegram_notify_to_chat(
+                    owner_message,
+                    point_chat_id
+                )
+
+            except Exception as e:
+                print(
+                    f"Patrol Point Owner Telegram error "
+                    f"({point.code}): {e}"
+                )
+
+        else:
+            print(
+                f"Telegram skipped: Patrol Point "
+                f"{point.code} has no Chat ID."
+            )
+
+        # ==========================================
+        # 3. Return Results
+        # ==========================================
+        return {
+            'main_staff': main_staff_result,
+            'point_owner': point_owner_result,
+        }
 
     except Exception as e:
-        print(f"Patrol Telegram notification error: {e}")
+        print(
+            f"Patrol Telegram notification error: {e}"
+        )
         return None
         
 # สำหรับ ฟังก์ชันส่ง Telegram ไปยัง Officer รายบุคคล     
