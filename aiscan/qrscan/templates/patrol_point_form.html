@@ -64,10 +64,24 @@
 
                     <div class="col-md-6">
                         <label class="form-label">
-                            {{ form.code.label }}
-                        </label>
-                        {{ form.code }}
-                        {{ form.code.errors }}
+							Patrol Point Code
+						</label>
+
+						{% if point and point.code %}
+
+							<input type="text"
+								   class="form-control"
+								   value="{{ point.code }}"
+								   readonly>
+
+						{% else %}
+
+							<input type="text"
+								   class="form-control"
+								   value="ระบบจะสร้างรหัสจุดตรวจอัตโนมัติ"
+								   readonly>
+
+						{% endif %}
                     </div>
 
                     <div class="col-md-6">
@@ -172,6 +186,14 @@
                         </label>
                         {{ form.contact_phone }}
                         {{ form.contact_phone.errors }}
+                    </div>
+					
+					<div class="col-md-6">
+                        <label class="form-label">
+                            {{ form.telegram_chat_id.label }}
+                        </label>
+                        {{ form.telegram_chat_id }}
+                        {{ form.telegram_chat_id.errors }}
                     </div>
 
                     <div class="col-12">

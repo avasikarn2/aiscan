@@ -4,14 +4,16 @@
 {% block content %}
 <style>
 .page-header {
-        background: linear-gradient(135deg, #35b276, #218c5b);
-        color: white;
-        border-radius: 15px;
-        padding: 25px;
-    }
+    background: linear-gradient(135deg, #35b276, #218c5b);
+    color: white;
+    border-radius: 15px;
+    padding: 25px;
+}
 </style>
+
 <div class="container-fluid py-4">
-	 <!-- PAGE HEADER -->
+
+    <!-- PAGE HEADER -->
     <div class="page-header mb-4">
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -23,9 +25,10 @@
                 </h3>
 
                 <p class="mb-0 opacity-75">
-                    Manage Patrol Poins.
+                    Manage Patrol Points.
                 </p>
             </div>
+
             <div>
                 <a href="{% url 'staff_patrol_dashboard' %}"
                    class="btn btn-light">
@@ -38,41 +41,69 @@
         </div>
 
     </div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Patrol Point Dashboard</h3>
+
+    <!-- PAGE TITLE -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+
+        <h3 class="mb-0">Patrol Point Dashboard</h3>
 
         <a href="{% url 'staff_patrol_point_create' %}"
            class="btn btn-success">
-            <i class="bi bi-plus-circle"></i> Add Patrol Point
+
+            <i class="bi bi-plus-circle me-1"></i>
+            Add Patrol Point
+
         </a>
+
     </div>
 
-    <div class="card shadow-sm">
+    <!-- PATROL POINT TABLE -->
+    <div class="card shadow-sm border-0">
+
         <div class="table-responsive">
+
             <table class="table table-hover align-middle mb-0">
 
-                <thead>
+                <thead class="table-light">
                     <tr>
                         <th class="text-center">Code</th>
-                        <th class="text-left">Point Name</th>
-                        <th class="text-left">Type</th>
-                        <th class="text-left">Province</th>
+                        <th>Point Name</th>
+                        <th>Type</th>
+                        <th>Province</th>
                         <th class="text-center">GPS Radius</th>
-						<th class="text-center">Patrol Point Map</th>
+                        <th class="text-center">Patrol Point Map</th>
                         <th class="text-center">Status</th>
                         <th class="text-center">Action</th>
                     </tr>
                 </thead>
 
                 <tbody>
+
                     {% for point in points %}
+
                     <tr>
-                        <td>{{ point.code }}</td>
-                        <td>{{ point.name }}</td>
-                        <td>{{ point.get_point_type_display }}</td>
-                        <td>{{ point.province|default:"-" }}</td>
-                        <td>{{ point.radius_meters }} m</td>
-						<!-- GOOGLE MAP -->
+
+                        <td class="text-center fw-semibold">
+                            {{ point.code }}
+                        </td>
+
+                        <td class="fw-semibold">
+                            {{ point.name }}
+                        </td>
+
+                        <td>
+                            {{ point.get_point_type_display }}
+                        </td>
+
+                        <td>
+                            {{ point.province|default:"-" }}
+                        </td>
+
+                        <td class="text-center">
+                            {{ point.radius_meters }} m
+                        </td>
+
+                        <!-- GOOGLE MAP -->
                         <td class="text-center">
 
                             {% if point.latitude != None and point.longitude != None %}
@@ -98,47 +129,97 @@
 
                         </td>
 
-                        <td>
-                            {% if point.is_active %}
-                                <span class="badge bg-success">Active</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Inactive</span>
-                            {% endif %}
-                        </td>
-						<td>
-							<a href="{% url 'staff_patrol_qr_print' point.pk %}"
-							   class="btn btn-sm btn-outline-success"
-							   target="_blank">
-								<i class="bi bi-qr-code"></i> Print QR
-							</a>
-                        <td>
-                            <a href="{% url 'staff_patrol_point_edit' point.pk %}"
-                               class="btn btn-sm btn-outline-primary">
-                                Edit
-                            </a>
+                        <!-- STATUS -->
+                        <td class="text-center">
 
-                            <form method="post"
-                                  action="{% url 'staff_patrol_point_toggle' point.pk %}"
-                                  class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit"
-                                        class="btn btn-sm btn-outline-warning">
-                                    {% if point.is_active %}Deactivate{% else %}Activate{% endif %}
-                                </button>
-                            </form>
+                            {% if point.is_active %}
+
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
                         </td>
+
+                        <!-- ACTION -->
+                        <td class="text-center">
+
+                            <div class="d-flex justify-content-center flex-wrap gap-1">
+
+                                <a href="{% url 'staff_patrol_qr_print' point.pk %}"
+                                   class="btn btn-sm btn-outline-success"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+
+                                    <i class="bi bi-qr-code me-1"></i>
+                                    Print QR
+
+                                </a>
+
+                                <a href="{% url 'staff_patrol_point_edit' point.pk %}"
+                                   class="btn btn-sm btn-outline-primary">
+
+                                    <i class="bi bi-pencil-square me-1"></i>
+                                    Edit
+
+                                </a>
+
+                                <form method="post"
+                                      action="{% url 'staff_patrol_point_toggle' point.pk %}"
+                                      class="d-inline">
+
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-warning">
+
+                                        {% if point.is_active %}
+                                            <i class="bi bi-toggle-off me-1"></i>
+                                            Deactivate
+                                        {% else %}
+                                            <i class="bi bi-toggle-on me-1"></i>
+                                            Activate
+                                        {% endif %}
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
                     </tr>
+
                     {% empty %}
+
                     <tr>
-                        <td colspan="7" class="text-center py-4">
-                            No Patrol Points found.
+                        <td colspan="8" class="text-center py-4">
+
+                            <i class="bi bi-inbox fs-3 text-muted d-block mb-2"></i>
+
+                            <span class="text-muted">
+                                No Patrol Points found.
+                            </span>
+
                         </td>
                     </tr>
+
                     {% endfor %}
+
                 </tbody>
 
             </table>
+
         </div>
+
     </div>
 
 </div>

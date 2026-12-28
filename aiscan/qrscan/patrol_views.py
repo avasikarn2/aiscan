@@ -28,17 +28,39 @@ def patrol_scan_qr(request, token):
 
     point = get_object_or_404(
         PatrolPoint,
-        qr_token=token,
-        is_active=True,
-        qr_is_active=True
+        qr_token=token
     )
 
+    # ตรวจสอบสถานะจุดตรวจ
+    if not point.is_active:
+        return render(
+            request,
+            'patrol_error.html',
+            {
+                'error': 'This Patrol Point is inactive.'
+            }
+        )
+
+    # ตรวจสอบสถานะ QR Code
+    if not point.qr_is_active:
+        return render(
+            request,
+            'patrol_error.html',
+            {
+                'error': 'This QR Code is inactive.'
+            }
+        )
+
+    # ตรวจสอบ GPS
     if point.latitude is None or point.longitude is None:
         return render(
             request,
             'patrol_error.html',
-            {'error': 'Patrol Point GPS coordinates are not configured.'}
+            {
+                'error': 'Patrol Point GPS coordinates are not configured.'
+            }
         )
+
 
     # =====================================
     # LOGIN USING EMPLOYEE CODE
