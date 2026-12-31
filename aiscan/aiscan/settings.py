@@ -85,7 +85,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'aiscanDB',
         'USER': 'root',
-        'PASSWORD': '',
+        'PASSWORD': 'Thasai8361',
         'HOST': 'localhost',
         'PORT': '3306',
         'OPTIONS': {'charset': 'utf8mb4'},
